@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexora — Clinic Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Libre+Baskerville:wght@700&family=Sora:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            display: ['Sora', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+            serifBrand: ['"Times New Roman"', '"Libre Baskerville"', 'Georgia', 'serif'],
+          },
+          colors: {
+            slatebg: '#F8FAFC',
+            tealbrand: {
+              DEFAULT: '#0F766E',
+              hover: '#115E59',
+              tint: '#F0FDFA',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .card-shadow {
+      box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.05);
+    }
+50% { opacity: 1; transform: scale(1.02); }
+    }
+@keyframes sweepLine {
+      0%, 100% { top: 14%; }
+      50% { top: 84%; }
+    }
+    .sweep-beam {
+      animation: sweepLine 2.4s ease-in-out infinite;
+    }
+
+    /* Click-to-Open Left Sidebar (78px Collapsed Rail -> 260px Expanded) */
+    #sidebar {
+      width: 260px;
+      transition: width 220ms cubic-bezier(0.4, 0, 0.2, 1), transform 220ms ease;
+    }
+    @media (min-width: 1024px) {
+      #sidebar.collapsed {
+        width: 78px;
+      }
+      #sidebar.collapsed .sidebar-label,
+      #sidebar.collapsed .sidebar-wordmark,
+      #sidebar.collapsed .sidebar-meta {
+        opacity: 0;
+        width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      #sidebar.collapsed .sidebar-header {
+        justify-content: center;
+        padding-left: 0.65rem;
+        padding-right: 0.65rem;
+      }
+      #sidebar.collapsed .nav-item,
+      #sidebar.collapsed .signout-btn {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+      }
+      #sidebar.collapsed .collapse-chevron {
+        transform: rotate(180deg);
+      }
+    }
+
+    /* Bottom-Left Sign Out Button: Mild Red -> Dark Red on Hover */
+    .signout-btn {
+      background-color: #FEF2F2;
+      color: #DC2626;
+      border: 1px solid #FECACA;
+      transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    }
+    .signout-btn:hover {
+      background-color: #991B1B;
+      color: #FFFFFF;
+      border-color: #991B1B;
+      box-shadow: 0 4px 12px rgba(153, 27, 27, 0.22);
+    }
+
+    /* Subtle Paper Grid Texture for Clinic Pad Preview */
+    .rx-pad-paper {
+      background-color: #FFFFFF;
+      background-image: radial-gradient(#CBD5E1 0.65px, transparent 0.65px);
+      background-size: 16px 16px;
+    }
+
+    /* Dedicated Print Sheet */
+    @media print {
+      body {
+        background: #FFFFFF !important;
+      }
+      #sidebar,
+      #mobileBackdrop,
+      #topHeaderBar,
+      #mainPagesWrapper,
+      #toastBanner,
+      #verifyConfirmModal,
+      #receiptModal {
+        display: none !important;
+      }
+      #printQrSheet {
+        display: block !important;
+        width: 100%;
+        padding: 12mm;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[#F8FAFC] text-[#0F172A] min-h-screen flex font-sans antialiased selection:bg-[#0F766E] selection:text-white">
+
+  <!-- Mobile Backdrop -->
+  <div id="mobileBackdrop" class="fixed inset-0 bg-[#0F172A]/45 z-30 hidden lg:hidden" onclick="toggleMobileSidebar(false)"></div>
+
+  <!-- Click-to-Open Collapsible Left Sidebar -->
+  <aside id="sidebar" class="collapsed fixed lg:sticky top-0 left-0 z-40 h-screen bg-white border-r border-[#E2E8F0] flex flex-col justify-between shrink-0 -translate-x-full lg:translate-x-0 select-none">
+    <div>
+      <!-- Sidebar Top Header: Exact Nexora Logo + Click-to-Open Toggle -->
+      <div class="sidebar-header h-[68px] px-3.5 border-b border-[#E2E8F0] flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onclick="toggleSidebarCollapse()"
+          title="Click to Expand / Collapse Sidebar"
+          class="flex items-center gap-3 min-w-0 focus:outline-none cursor-pointer group text-left"
+        >
+          <!-- Exact Nexora Circular Badge + Two-Piece Disconnected Rounded-Cap White N Monogram -->
+          <svg width="42" height="42" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Nexora Logo" class="shrink-0 drop-shadow-xs transition-transform group-hover:scale-[1.03]">
+            <defs>
+              <linearGradient id="nexoraLogoGrad" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#0B43B8" />
+                <stop offset="100%" stop-color="#02134A" />
+              </linearGradient>
+            </defs>
+            <circle cx="24" cy="24" r="22" fill="url(#nexoraLogoGrad)" />
+            <path d="M16 32 V16 L25 22" fill="none" stroke="#FFFFFF" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M32 16 V32 L23 26" fill="none" stroke="#FFFFFF" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span
+            style="font-family: 'Times New Roman', 'Libre Baskerville', Georgia, serif; font-weight: 700; color: #041D60; letter-spacing: 0.04em;"
+            class="sidebar-wordmark text-[21px] leading-none transition-opacity duration-150"
+          >
+            NEXORA
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onclick="toggleSidebarCollapse()"
+          title="Expand / Collapse Sidebar"
+          class="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-lg border border-[#E2E8F0] text-[#64748B] hover:text-[#0F766E] hover:border-[#0F766E]/40 hover:bg-[#F0FDFA] transition-colors shrink-0 cursor-pointer"
+        >
+          <svg class="collapse-chevron w-3.5 h-3.5 transition-transform duration-200" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12.5 15L7.5 10L12.5 5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Clinic Info Card (Shown when Sidebar Expanded) -->
+      <div class="sidebar-meta px-3.5 pt-4 pb-1 transition-opacity duration-150">
+        <div class="px-3 py-2.5 rounded-[12px] bg-[#F0FDFA] border border-[#0F766E]/20">
+          <div class="flex items-center justify-between">
+            <span class="text-[10.5px] font-semibold uppercase tracking-wider text-[#0F766E]">Clinic Portal</span>
+            <span class="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[#0F766E]">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#059669]"></span>
+              <span id="sidebarClinicId">CLINIC-01</span>
+            </span>
+          </div>
+          <p id="sidebarClinicName" class="text-xs font-semibold text-[#0F172A] truncate mt-1">Sai Ram Clinic</p>
+        </div>
+      </div>
+
+      <!-- Clinic Navigation -->
+      <nav class="px-3 pt-4 space-y-1.5" aria-label="Clinic Navigation">
+        <!-- 1. Workspace -->
+        <button
+          id="nav-workspace"
+          type="button"
+          onclick="navigateClinicPage('workspace')"
+          title="Workspace"
+          class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-[11px] bg-[#F0FDFA] text-[#0F766E] border border-[#0F766E]/25 font-semibold text-[13.5px] transition-colors cursor-pointer text-left"
+        >
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" />
+            <rect x="9" y="3" width="6" height="4" rx="1" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+          <span class="sidebar-label">Workspace</span>
+        </button>
+
+        <!-- 2. Today's Patient -->
+        <button
+          id="nav-todays-patient"
+          type="button"
+          onclick="navigateClinicPage('todays-patient')"
+          title="Today's Patient"
+          class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-[11px] text-[#475569] hover:text-[#0F766E] hover:bg-[#F8FAFC] border border-transparent font-medium text-[13.5px] transition-colors cursor-pointer text-left"
+        >
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 00-3-3.87" />
+            <path d="M16 3.13a4 4 0 010 7.75" />
+          </svg>
+          <span class="sidebar-label">Today's Patient</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Bottom-Left Sign Out Button (Mild Red -> Dark Red on Hover) -->
+    <div class="p-3 border-t border-[#E2E8F0]">
+      <button
+        type="button"
+        onclick="handleSignOut()"
+        title="Sign Out"
+        class="signout-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-[11px] font-semibold text-[13.5px] cursor-pointer"
+      >
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" />
+          <polyline points="16 17 21 12 16 7" />
+          <line x1="21" y1="12" x2="9" y2="12" />
+        </svg>
+        <span class="sidebar-label">Sign Out</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Right Main Content Area -->
+  <div class="flex-1 min-w-0 flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header id="topHeaderBar" class="w-full bg-white border-b border-[#E2E8F0] sticky top-0 z-20">
+      <div class="max-w-7xl mx-auto h-[68px] px-4 sm:px-6 flex items-center justify-between gap-3">
+        <!-- Left: Sidebar Toggle + Active Page Title / Mobile Nexora Logo -->
+        <div class="inline-flex items-center gap-3">
+          <button
+            type="button"
+            onclick="handleTopMenuClick()"
+            aria-label="Open or Collapse Sidebar"
+            title="Open / Collapse Sidebar"
+            class="w-9 h-9 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#F0FDFA] hover:border-[#0F766E]/40 text-[#475569] hover:text-[#0F766E] flex items-center justify-center transition cursor-pointer"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+              <line x1="4" y1="6" x2="20" y2="6" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="18" x2="20" y2="18" />
+            </svg>
+          </button>
+
+          <!-- Mobile Exact Nexora Logo -->
+          <div class="lg:hidden inline-flex items-center gap-2.5">
+            <svg width="36" height="36" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Nexora Logo" class="shrink-0">
+              <defs>
+                <linearGradient id="nexoraMobileLogoGrad" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#0B43B8" />
+                  <stop offset="100%" stop-color="#02134A" />
+                </linearGradient>
+              </defs>
+              <circle cx="24" cy="24" r="22" fill="url(#nexoraMobileLogoGrad)" />
+              <path d="M16 32 V16 L25 22" fill="none" stroke="#FFFFFF" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M32 16 V32 L23 26" fill="none" stroke="#FFFFFF" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span
+              style="font-family: 'Times New Roman', 'Libre Baskerville', Georgia, serif; font-weight: 700; color: #041D60; letter-spacing: 0.04em;"
+              class="text-[19px] leading-none"
+            >
+              NEXORA
+            </span>
+          </div>
+
+          <span id="headerPageTitle" class="hidden lg:inline-block font-display font-semibold text-[15.5px] text-[#0F172A]">
+            Clinic Prescription Workspace
+          </span>
+        </div>
+
+        <!-- Active Clinic Pill -->
+        <div class="flex items-center gap-2.5">
+          <div class="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-[10px] bg-[#F0FDFA] border border-[#0F766E]/20">
+            <span class="w-2 h-2 rounded-full bg-[#059669]"></span>
+            <span id="headerClinicId" class="font-mono font-semibold text-xs text-[#0F766E]">CLINIC-01</span>
+            <span class="text-[#CBD5E1]">|</span>
+            <span id="headerClinicName" class="text-[13px] font-semibold text-[#0F172A]">Sai Ram Clinic</span>
+          </div>
+          <div class="sm:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F0FDFA] border border-[#0F766E]/20">
+            <span class="w-2 h-2 rounded-full bg-[#059669]"></span>
+            <span id="headerClinicIdMobile" class="font-mono font-semibold text-xs text-[#0F766E]">CLINIC-01</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Toast Notification Banner -->
+    <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-[#0F172A] text-white px-4 py-3 rounded-[12px] shadow-xl flex items-center gap-3 text-sm font-medium">
+      <span id="toastDot" class="w-2.5 h-2.5 rounded-full bg-[#10B981] shrink-0"></span>
+      <span id="toastText">Prescription verified.</span>
+    </div>
+
+    <!-- Main Pages Container -->
+    <main id="mainPagesWrapper" class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <div id="page-workspace" class="space-y-4">
+        <section class="bg-white border border-[#E2E8F0] rounded-[16px] p-5 sm:p-6 card-shadow space-y-5">
+          <!-- Header badge / READY / + Custom Medicine -->
+          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2.5 mb-1">
+                <h1 class="font-display font-bold text-[19px] text-[#0F172A] tracking-tight">Fast Prescription Entry</h1>
+                <span id="workspaceClinicBadge" class="font-mono text-xs font-medium px-2.5 py-1 rounded-md bg-[#F1F5F9] text-[#475569]">CLINIC-01</span>
+              </div>
+              <p class="text-[12.5px] text-[#64748B]">Keyboard-first flow: Medicine &rarr; Strength &rarr; M-A-N &rarr; Food &rarr; Days &rarr; Enter.</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-[#F0FDFA] border border-[#0F766E]/20 text-[11px] font-semibold text-[#0F766E]">READY</span>
+              <button type="button" tabindex="-1" onclick="openCustomMedicineModal(document.getElementById('medNameInput').value)" class="h-[34px] px-3.5 rounded-[9px] border border-[#0F766E]/30 bg-white hover:bg-[#F0FDFA] text-[#0F766E] text-[12px] font-semibold transition cursor-pointer">+ Custom Medicine</button>
+            </div>
+          </div>
+
+          <!-- Section 1: Patient / Doctor only -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-[11.5px] font-medium text-[#64748B] mb-1">Patient Name <span class="text-[#94A3B8]">(recommended)</span></label>
+              <input id="patientName" type="text" placeholder="e.g. Arun Kumar" class="w-full h-[44px] px-3.5 border border-[#CBD5E1] rounded-[10px] text-sm text-[#0F172A] placeholder-[#94A3B8] bg-white focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/10 transition" />
+            </div>
+            <div>
+              <label class="block text-[11.5px] font-medium text-[#64748B] mb-1">Doctor Name <span class="text-[#94A3B8]">(sticky)</span></label>
+              <input id="doctorName" type="text" placeholder="Dr. Name" class="w-full h-[44px] px-3.5 border border-[#CBD5E1] rounded-[10px] text-sm text-[#0F172A] placeholder-[#94A3B8] bg-white focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/10 transition" />
+            </div>
+          </div>
+
+          <!-- Section 2: Quick Issues / Templates -->
+          <div class="border-t border-[#F1F5F9] pt-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
+              <div>
+                <h2 class="font-display font-semibold text-[14px] text-[#0F172A]">Quick Issues <span class="text-[#CBD5E1]">/</span> Templates</h2>
+                <p class="text-[12px] text-[#64748B] mt-0.5">Quick Templates append common OPD combinations to the current prescription.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" tabindex="-1" onclick="saveCurrentAsTemplate()" class="h-[32px] px-3 rounded-[9px] border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#475569] hover:text-[#0F766E] text-[12px] font-semibold transition cursor-pointer">Save as Template</button>
+                <button type="button" tabindex="-1" onclick="loadTemplates()" class="h-[32px] px-3 rounded-[9px] border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#475569] hover:text-[#0F766E] text-[12px] font-semibold transition cursor-pointer">Refresh</button>
+              </div>
+            </div>
+            <div id="templateChips" class="flex flex-wrap gap-2"><span class="text-[12px] text-[#94A3B8]">Loading templates...</span></div>
+          </div>
+
+          <!-- Section 3: Vertical medicine composer -->
+          <div class="border-t border-[#F1F5F9] pt-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="font-display font-semibold text-[15px] text-[#0F172A]">Medicine Composer</h2>
+                <p class="text-[12px] text-[#64748B] mt-0.5">Choose a strength, then enter M-A-N, food and days without leaving the keyboard.</p>
+              </div>
+              <span class="hidden sm:inline text-[11px] text-[#94A3B8]">Ctrl+Enter saves</span>
+            </div>
+
+            <div class="p-4 rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC]/60 space-y-3">
+              <!-- Row A: Medicine + Dosage dropdown -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                <div id="boxMedicine" class="sm:col-span-8">
+                  <label class="block text-[11.5px] font-medium text-[#64748B] mb-1">Medicine Name</label>
+                  <div class="relative">
+                    <input id="medNameInput" type="text" placeholder="Type medicine name (e.g. par, dolo, pan d)" autocomplete="off" class="w-full h-10 px-3 pr-9 bg-white border border-[#CBD5E1] rounded-lg text-[13.5px] font-medium text-[#0F172A] placeholder-[#94A3B8] focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/20 transition" />
+                    <span id="medSearchSpinner" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 border-2 border-[#0F766E]/25 border-t-[#0F766E] rounded-full animate-spin pointer-events-none"></span>
+                    <div id="medSuggestions" class="hidden absolute left-0 right-0 top-[calc(100%+4px)] z-50 w-full max-h-[260px] overflow-y-auto bg-white border border-[#E2E8F0] rounded-[11px] shadow-xl py-1"></div>
+                  </div>
+                  <p id="medSearchHint" class="hidden text-[10.5px] text-[#94A3B8] mt-1.5"></p>
+                </div>
+                <div id="boxStrength" class="sm:col-span-4 relative">
+                  <label class="block text-[11.5px] font-medium text-[#64748B] mb-1">Dosage / Strength</label>
+                  <div class="relative">
+                    <input id="medStrengthInput" type="text" placeholder="500 mg" autocomplete="off" class="w-full h-10 pl-3 pr-9 bg-white border border-[#CBD5E1] rounded-lg font-mono text-[13.5px] text-[#0F172A] placeholder-[#94A3B8] focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/20 transition" />
+                    <button id="btnStrengthDropdown" type="button" tabindex="-1" onmousedown="event.preventDefault()" onclick="toggleStrengthDropdown()" aria-label="Open dosage options" class="absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8 rounded-md flex items-center justify-center text-[#64748B] hover:text-[#0F766E] hover:bg-[#F0FDFA] cursor-pointer">
+                      <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 8l4 4 4-4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    </button>
+                    <div id="strengthDropdown" class="hidden absolute left-0 right-0 top-[calc(100%+4px)] z-50 w-full max-h-[240px] overflow-y-auto bg-white border border-[#E2E8F0] rounded-[11px] shadow-xl py-1"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Row B: M-A-N + Food -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                <div id="boxDose" class="sm:col-span-8">
+                  <label class="block text-[11.5px] font-medium text-[#64748B] mb-1">Timing (M-A-N)</label>
+                  <div class="flex items-center gap-1.5">
+                    <input id="doseMorning" type="text" inputmode="decimal" placeholder="M" maxlength="4" class="flex-1 min-w-[40px] h-10 text-center bg-white border border-[#CBD5E1] rounded-lg font-mono font-semibold text-[14px] text-[#0F172A] focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/20 transition" />
+                    <span class="text-[#94A3B8] font-semibold select-none">-</span>
+                    <input id="doseAfternoon" type="text" inputmode="decimal" placeholder="A" maxlength="4" class="flex-1 min-w-[40px] h-10 text-center bg-white border border-[#CBD5E1] rounded-lg font-mono font-semibold text-[14px] text-[#0F172A] focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/20 transition" />
+                    <span class="text-[#94A3B8] font-semibold select-none">-</span>
+                    <input id="doseNight" type="text" inputmode="decimal" placeholder="N" maxlength="4" class="flex-1 min-w-[40px] h-10 text-center bg-white border border-[#CBD5E1] rounded-lg font-mono font-semibold text-[14px] text-[#0F172A] focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/20 transition" />
+                  </div>
+                </div>
+                <div id="boxFood" class="sm:col-span-4">
+                  <label class="block text-[11.5px] font-medium text-[#64748B] mb-1">Food</label>
+                  <input id="foodInput" type="text" placeholder="Any" class="w-full h-10 px-3 bg-white border border-[#CBD5E1] rounded-lg text-[13px] text-center text-[#0F172A] placeholder-[#94A3B8] focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/20 transition" />
+                </div>
+              </div>
+
+              <!-- Row C: Food key legend -->
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-[11.5px]">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">Food keys</span>
+                <button type="button" tabindex="-1" data-food="AF" class="food-chip inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-[#E2E8F0] bg-white text-[10px] font-semibold text-[#475569] hover:border-[#0F766E] hover:text-[#0F766E] cursor-pointer"><span class="font-mono text-[#0F766E]">A</span> After</button>
+                <button type="button" tabindex="-1" data-food="BF" class="food-chip inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-[#E2E8F0] bg-white text-[10px] font-semibold text-[#475569] hover:border-[#0F766E] hover:text-[#0F766E] cursor-pointer"><span class="font-mono text-[#0F766E]">B</span> Before</button>
+                <button type="button" tabindex="-1" data-food="WITH_FOOD" class="food-chip inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-[#E2E8F0] bg-white text-[10px] font-semibold text-[#475569] hover:border-[#0F766E] hover:text-[#0F766E] cursor-pointer"><span class="font-mono text-[#0F766E]">W</span> With</button>
+                <button type="button" tabindex="-1" data-food="ANY" class="food-chip inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-[#E2E8F0] bg-white text-[10px] font-semibold text-[#475569] hover:border-[#0F766E] hover:text-[#0F766E] cursor-pointer"><span class="font-mono text-[#0F766E]">S</span> Skip</button>
+              </div>
+
+              <!-- Row D: Days + Est. Qty + day chips + Add -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                <div id="boxDays" class="sm:col-span-3">
+                  <label class="block text-[11.5px] font-medium text-[#64748B] mb-1">Days</label>
+                  <input id="daysInput" type="text" inputmode="numeric" placeholder="5" maxlength="3" class="w-full h-10 px-3 bg-white border border-[#CBD5E1] rounded-lg font-mono text-[13.5px] font-semibold text-center text-[#0F172A] placeholder-[#94A3B8] focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/20 transition" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-[11.5px] font-medium text-[#64748B] mb-1">Est. Qty</label>
+                  <div id="qtyPreview" class="h-10 px-2.5 rounded-lg bg-[#F0FDFA] border border-[#0F766E]/20 font-mono text-[13px] font-semibold text-[#0F766E] flex items-center justify-center">
+                    <span id="qtyPreviewValue">&mdash;</span>
+                  </div>
+                </div>
+                <div class="sm:col-span-5">
+                  <span class="block text-[11.5px] font-medium text-[#64748B] mb-1">Day chips</span>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" tabindex="-1" data-days="3" class="days-chip px-1.5 py-1 rounded-md border border-[#E2E8F0] bg-white text-[10px] font-semibold text-[#475569] hover:border-[#0F766E] hover:text-[#0F766E] cursor-pointer">3d</button>
+                    <button type="button" tabindex="-1" data-days="5" class="days-chip px-1.5 py-1 rounded-md border border-[#E2E8F0] bg-white text-[10px] font-semibold text-[#475569] hover:border-[#0F766E] hover:text-[#0F766E] cursor-pointer">5d</button>
+                    <button type="button" tabindex="-1" data-days="7" class="days-chip px-1.5 py-1 rounded-md border border-[#E2E8F0] bg-white text-[10px] font-semibold text-[#475569] hover:border-[#0F766E] hover:text-[#0F766E] cursor-pointer">7d</button>
+                    <button type="button" tabindex="-1" data-days="10" class="days-chip px-1.5 py-1 rounded-md border border-[#E2E8F0] bg-white text-[10px] font-semibold text-[#475569] hover:border-[#0F766E] hover:text-[#0F766E] cursor-pointer">10d</button>
+                    <button type="button" tabindex="-1" data-days="15" class="days-chip px-1.5 py-1 rounded-md border border-[#E2E8F0] bg-white text-[10px] font-semibold text-[#475569] hover:border-[#0F766E] hover:text-[#0F766E] cursor-pointer">15d</button>
+                    <button type="button" tabindex="-1" data-days="30" class="days-chip px-1.5 py-1 rounded-md border border-[#E2E8F0] bg-white text-[10px] font-semibold text-[#475569] hover:border-[#0F766E] hover:text-[#0F766E] cursor-pointer">30d</button>
+                  </div>
+                </div>
+                <div class="sm:col-span-2">
+                  <button id="btnAddMedicine" type="button" tabindex="-1" onclick="addMedicineFromComposer()" class="w-full h-10 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-[13px] transition cursor-pointer">+ Add Medicine</button>
+                </div>
+              </div>
+
+              <!-- Subtle utility line -->
+              <div class="pt-2.5 border-t border-[#E2E8F0]/70 flex flex-wrap items-center gap-x-3 gap-y-2 text-[11.5px]">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">Strength</span>
+                  <div id="strengthChips" class="flex flex-wrap gap-1.5 min-h-[20px]"></div>
+                </div>
+                <div class="flex items-center gap-1 flex-wrap">
+                  <span class="text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">Override</span>
+                  <button type="button" tabindex="-1" data-override="SOS" class="override-chip px-1.5 py-0.5 rounded-md border border-[#E2E8F0] bg-white text-[10px] font-semibold text-[#475569] hover:border-[#0F766E] hover:text-[#0F766E] cursor-pointer">SOS</button>
+                  <button type="button" tabindex="-1" data-override="STAT" class="override-chip px-1.5 py-0.5 rounded-md border border-[#E2E8F0] bg-white text-[10px] font-semibold text-[#475569] hover:border-[#0F766E] hover:text-[#0F766E] cursor-pointer">STAT</button>
+                  <button type="button" tabindex="-1" data-override="OD" class="override-chip px-1.5 py-0.5 rounded-md border border-[#E2E8F0] bg-white text-[10px] font-semibold text-[#475569] hover:border-[#0F766E] hover:text-[#0F766E] cursor-pointer">OD</button>
+                  <button type="button" tabindex="-1" data-override="BD" class="override-chip px-1.5 py-0.5 rounded-md border border-[#E2E8F0] bg-white text-[10px] font-semibold text-[#475569] hover:border-[#0F766E] hover:text-[#0F766E] cursor-pointer">BD</button>
+                  <button type="button" tabindex="-1" data-override="TDS" class="override-chip px-1.5 py-0.5 rounded-md border border-[#E2E8F0] bg-white text-[10px] font-semibold text-[#475569] hover:border-[#0F766E] hover:text-[#0F766E] cursor-pointer">TDS</button>
+                  <button type="button" tabindex="-1" data-override="QID" class="override-chip px-1.5 py-0.5 rounded-md border border-[#E2E8F0] bg-white text-[10px] font-semibold text-[#475569] hover:border-[#0F766E] hover:text-[#0F766E] cursor-pointer">QID</button>
+                  <button type="button" tabindex="-1" data-override="HS" class="override-chip px-1.5 py-0.5 rounded-md border border-[#E2E8F0] bg-white text-[10px] font-semibold text-[#475569] hover:border-[#0F766E] hover:text-[#0F766E] cursor-pointer">HS</button>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">Form</span>
+                  <select id="formBadgeSelect" tabindex="-1" class="h-8 px-2 bg-white border border-[#CBD5E1] rounded-md text-[11px] text-[#334155] focus:outline-none focus:border-[#0F766E] cursor-pointer">
+                    <option value="">Auto</option><option value="Tab">Tab</option><option value="Cap">Cap</option><option value="Syr">Syr</option><option value="Susp">Susp</option><option value="Drop">Drop</option><option value="Inj">Inj</option>
+                  </select>
+                </div>
+                <div class="flex items-center gap-2 flex-1 min-w-[160px]">
+                  <span class="text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8] whitespace-nowrap">Note</span>
+                  <input id="medNoteInput" type="text" tabindex="-1" placeholder="Optional note..." class="h-8 flex-1 min-w-[160px] bg-white border border-[#CBD5E1] rounded-lg px-2.5 text-[11px] text-[#0F172A] placeholder-[#94A3B8] focus:outline-none focus:border-[#0F766E]" />
+                </div>
+                <div id="composerMeta" class="text-[10.5px] text-[#64748B] min-w-[120px]"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 4: Prescribed list + full-width verify -->
+          <div class="border-t border-[#F1F5F9] pt-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h3 class="font-display font-semibold text-[15px] text-[#0F172A]">Prescribed Medicines</h3>
+                <span id="medCountBadge" class="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#F0FDFA] border border-[#0F766E]/20 text-[#0F766E] text-[11px] font-bold font-mono">0</span>
+              </div>
+              <button type="button" tabindex="-1" onclick="clearMedicineList()" class="text-[12px] font-semibold text-[#DC2626] hover:underline cursor-pointer">Clear list</button>
+            </div>
+            <div id="prescribedList" class="space-y-2.5"></div>
+            <div id="emptyMedsState" class="px-4 py-8 rounded-[12px] border border-dashed border-[#CBD5E1] bg-[#F8FAFC] text-center">
+              <p class="text-sm font-medium text-[#475569]">No medicines added yet.</p>
+              <p class="text-xs text-[#94A3B8] mt-1">Type a medicine name above and press Enter to flow through the composer.</p>
+            </div>
+            <button type="button" tabindex="-1" onclick="openVerifyConfirmModal()" class="w-full h-[46px] rounded-[10px] bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-[14px] inline-flex items-center justify-center gap-2 transition cursor-pointer shadow-sm">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              <span>Verify &amp; Save Prescription</span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <div id="page-todays-patient" class="hidden space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white border border-[#E2E8F0] rounded-[16px] p-5 card-shadow"><p class="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">Total Prescriptions</p><p id="kpiTotal" class="font-display font-bold text-[28px] text-[#0F172A] mt-2">0</p><p class="text-[12px] text-[#64748B] mt-1">Saved from this workspace</p></div>
+          <div class="bg-white border border-[#E2E8F0] rounded-[16px] p-5 card-shadow"><p class="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">Verified (Ready)</p><p id="kpiVerified" class="font-display font-bold text-[28px] text-[#0F766E] mt-2">0</p><p class="text-[12px] text-[#64748B] mt-1">Ready for pharmacy</p></div>
+          <div class="bg-white border border-[#E2E8F0] rounded-[16px] p-5 card-shadow"><p class="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">Dispensed</p><p id="kpiDispensed" class="font-display font-bold text-[28px] text-[#059669] mt-2">0</p><p class="text-[12px] text-[#64748B] mt-1">Completed by pharmacy</p></div>
+        </div>
+        <section class="bg-white border border-[#E2E8F0] rounded-[16px] p-5 sm:p-6 card-shadow">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+            <div><h2 class="font-display font-bold text-[18px] text-[#0F172A]">Today's Patient Queue</h2><p class="text-[12.5px] text-[#64748B] mt-0.5">Real prescriptions saved to the local NEXORA backend.</p></div>
+            <div class="flex items-center gap-2">
+              <input id="recentSearchInput" type="text" placeholder="Search RX / patient / phone" class="w-[220px] h-[38px] pl-3 pr-3 border border-[#CBD5E1] rounded-[10px] text-[13px] text-[#0F172A] placeholder-[#94A3B8] bg-white focus:outline-none focus:border-[#0F766E] transition" />
+              <button type="button" onclick="loadRecentPrescriptions()" class="h-[38px] px-3.5 rounded-[10px] border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#475569] font-semibold text-[13px] transition cursor-pointer">Refresh</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[760px] text-left">
+              <thead><tr class="border-b border-[#E2E8F0] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]"><th class="py-2.5 pr-3">Prescription ID</th><th class="py-2.5 pr-3">Patient</th><th class="py-2.5 pr-3">Diagnosis / Symptoms</th><th class="py-2.5 pr-3">Medicines</th><th class="py-2.5 pr-3">Status</th><th class="py-2.5 text-right">Action</th></tr></thead>
+              <tbody id="recentTableBody" class="text-[13px]"></tbody>
+            </table>
+            <div id="recentEmpty" class="hidden py-10 text-center text-sm text-[#64748B]">No prescriptions saved yet. Save one from Workspace.</div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="verifyConfirmModal" class="hidden fixed inset-0 z-50 bg-[#0F172A]/55 backdrop-blur-xs flex items-center justify-center p-4" onclick="closeVerifyConfirmModal()">
+  <div class="w-full max-w-[400px] bg-white border border-[#E2E8F0] rounded-[16px] p-6 shadow-2xl" onclick="event.stopPropagation()">
+    <div class="flex items-start gap-3">
+      <div class="w-10 h-10 rounded-full bg-[#FEF2F2] border border-[#DC2626]/15 text-[#DC2626] flex items-center justify-center shrink-0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+      <div><h3 class="font-display font-bold text-[18px] text-[#0F172A]">Confirm &amp; Save Prescription?</h3><p class="text-[13px] text-[#475569] mt-1 leading-relaxed">Clicking <strong>Yes</strong> will generate a real Prescription ID and save it to the local NEXORA backend. The prescription cannot be edited after save.</p></div>
+    </div>
+    <div class="my-4 p-3.5 rounded-[12px] bg-[#F8FAFC] border border-[#E2E8F0] space-y-2 text-[13px]">
+      <div class="flex items-center justify-between"><span class="text-[#64748B]">Patient</span><span id="confirmModalPatient" class="font-semibold text-[#0F172A]">—</span></div>
+      <div class="flex items-center justify-between"><span class="text-[#64748B]">Doctor</span><span id="confirmModalDoctor" class="font-semibold text-[#0F172A]">—</span></div>
+      <div class="flex items-center justify-between"><span class="text-[#64748B]">Prescribed Items</span><span id="confirmModalMedCount" class="font-mono font-semibold text-[#0F172A]">0 Medicines</span></div>
+    </div>
+    <div class="grid grid-cols-2 gap-3 mt-5">
+      <button type="button" onclick="closeVerifyConfirmModal()" class="h-[44px] rounded-[10px] border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0F172A] font-semibold text-sm transition cursor-pointer">No, Go Back</button>
+      <button id="confirmSaveBtn" type="button" onclick="confirmVerifyAndLockPrescription()" class="h-[44px] rounded-[10px] bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-sm transition cursor-pointer">Yes, Confirm &amp; Lock</button>
+    </div>
+  </div>
+</div>
+
+<div id="rxResultModal" class="hidden fixed inset-0 z-50 bg-[#0F172A]/55 backdrop-blur-xs flex items-center justify-center p-4">
+  <div class="w-full max-w-[420px] bg-white border border-[#E2E8F0] rounded-[16px] p-6 shadow-2xl" onclick="event.stopPropagation()">
+    <div class="text-center">
+      <div class="w-12 h-12 mx-auto rounded-full bg-[#ECFDF5] border border-[#059669]/20 text-[#059669] flex items-center justify-center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+      <h3 class="font-display font-bold text-[20px] text-[#0F172A] mt-3">Prescription Saved</h3>
+      <p class="text-[13px] text-[#475569] mt-1">Share this Prescription ID with the patient / pharmacy.</p>
+      <div class="mt-4 px-4 py-4 rounded-[14px] bg-[#F0FDFA] border border-[#0F766E]/25">
+        <p class="text-[10.5px] font-semibold uppercase tracking-wider text-[#0F766E]">Prescription ID</p>
+        <p id="resultRxCode" class="font-mono font-bold text-[34px] tracking-wider text-[#0F172A] mt-1">NX-000000</p>
+      </div>
+    </div>
+    <div class="grid grid-cols-2 gap-3 mt-5">
+      <button type="button" onclick="copyGeneratedRx()" class="h-[44px] rounded-[10px] border border-[#0F766E] bg-white hover:bg-[#F0FDFA] text-[#0F766E] font-semibold text-sm transition cursor-pointer">Copy Rx ID</button>
+      <button type="button" onclick="startNextPatient()" class="h-[44px] rounded-[10px] bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-sm transition cursor-pointer">Start Next Patient</button>
+    </div>
+  </div>
+</div>
+
+<div id="customMedModal" class="hidden fixed inset-0 z-50 bg-[#0F172A]/55 backdrop-blur-xs flex items-center justify-center p-4" onclick="closeCustomMedicineModal()">
+  <div class="w-full max-w-[480px] bg-white border border-[#E2E8F0] rounded-[16px] p-6 shadow-2xl" onclick="event.stopPropagation()">
+    <div class="flex items-center justify-between mb-4">
+      <div><h3 class="font-display font-bold text-[18px] text-[#0F172A]">Add Custom Medicine</h3><p class="text-[12px] text-[#64748B] mt-0.5">Saves to local catalog (source: custom) for future search.</p></div>
+      <button type="button" onclick="closeCustomMedicineModal()" class="text-[#64748B] hover:text-[#0F172A] text-xl leading-none p-1 cursor-pointer">&times;</button>
+    </div>
+    <div class="space-y-3">
+      <div><label class="block text-[12px] font-medium text-[#475569] mb-1">Medicine Name *</label><input id="customMedName" type="text" placeholder="e.g. My Clinic Compound Syrup" class="w-full h-[42px] px-3 border border-[#CBD5E1] rounded-[10px] text-sm text-[#0F172A] bg-white focus:outline-none focus:border-[#0F766E] transition" /></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-[12px] font-medium text-[#475569] mb-1">Generic / Composition</label><input id="customMedGeneric" type="text" placeholder="Optional" class="w-full h-[42px] px-3 border border-[#CBD5E1] rounded-[10px] text-sm text-[#0F172A] bg-white focus:outline-none focus:border-[#0F766E] transition" /></div>
+        <div><label class="block text-[12px] font-medium text-[#475569] mb-1">Default Form</label><select id="customMedForm" class="w-full h-[42px] px-3 border border-[#CBD5E1] rounded-[10px] text-sm text-[#0F172A] bg-white focus:outline-none focus:border-[#0F766E] transition cursor-pointer"><option value="Tab">Tab</option><option value="Cap">Cap</option><option value="Syr">Syr</option><option value="Susp">Susp</option><option value="Drop">Drop</option><option value="Inj">Inj</option><option value="Oint">Oint</option><option value="Gel">Gel</option><option value="Cream">Cream</option><option value="Powder">Powder</option><option value="Sachet">Sachet</option><option value="Inh">Inh</option></select></div>
+      </div>
+      <div><label class="block text-[12px] font-medium text-[#475569] mb-1">Strengths (comma separated)</label><input id="customMedStrengths" type="text" placeholder="e.g. 250 mg, 500 mg" class="w-full h-[42px] px-3 border border-[#CBD5E1] rounded-[10px] text-sm text-[#0F172A] bg-white focus:outline-none focus:border-[#0F766E] transition" /></div>
+      <p id="customMedError" class="hidden text-[12px] font-medium text-[#DC2626]"></p>
+    </div>
+    <div class="grid grid-cols-2 gap-3 mt-5">
+      <button type="button" onclick="closeCustomMedicineModal()" class="h-[42px] rounded-[10px] border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0F172A] font-semibold text-sm transition cursor-pointer">Cancel</button>
+      <button type="button" onclick="submitCustomMedicine()" class="h-[42px] rounded-[10px] bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold text-sm transition cursor-pointer">Save Medicine</button>
+    </div>
+  </div>
+</div>
+
+<div id="receiptModal" class="hidden fixed inset-0 z-50 bg-[#0F172A]/55 backdrop-blur-xs flex items-center justify-center p-4" onclick="closeReceiptModal()">
+  <div class="w-full max-w-[440px] bg-white border border-[#E2E8F0] rounded-[16px] p-6 shadow-2xl" onclick="event.stopPropagation()">
+    <div class="flex items-center justify-between pb-3 border-b border-[#F1F5F9]">
+      <div class="flex items-center gap-2"><span class="font-mono font-bold text-sm text-[#0F766E]" id="receiptRxId">NX-000000</span><span id="receiptStatusBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#ECFDF5] text-[#059669]">VERIFIED</span></div>
+      <button type="button" onclick="closeReceiptModal()" class="text-[#64748B] hover:text-[#0F172A] text-xl leading-none p-1 cursor-pointer">&times;</button>
+    </div>
+    <div class="py-3.5 space-y-2 text-xs border-b border-[#F1F5F9]">
+      <div class="flex justify-between"><span class="text-[#64748B]">Patient (Masked)</span><span id="receiptPatient" class="font-semibold text-[#0F172A]">—</span></div>
+      <div class="flex justify-between"><span class="text-[#64748B]">Doctor / Clinic</span><span id="receiptDoctor" class="font-semibold text-[#0F172A] text-right">—</span></div>
+      <div class="flex justify-between"><span class="text-[#64748B]">Date</span><span id="receiptDate" class="font-mono text-[#0F172A]">—</span></div>
+    </div>
+    <div class="py-3.5">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] mb-2">Medicines (Read-Only)</p>
+      <div id="receiptMedicinesList" class="space-y-2 max-h-52 overflow-y-auto"></div>
+    </div>
+    <button type="button" onclick="closeReceiptModal()" class="w-full h-[42px] mt-2 rounded-[10px] bg-[#0F172A] hover:bg-slate-800 text-white font-semibold text-xs transition cursor-pointer">Close Receipt</button>
+  </div>
+</div>
+
+
+  <script>
+    const API = "";
+    // Minimal clinic header: symptoms/diagnosis UI removed (backend field stays optional).
+    const $ = (id) => document.getElementById(id);
+    let activePage = 'workspace';
+    let templates = [];
+    let prescribed = [];
+    let recentRx = [];
+    let currentCatalogSelection = null; // {name,generic,default_form,strengths,source}
+    let CURATED_CACHE = [];
+    const SEARCH_CACHE = new Map();
+    let medSuggest = [];
+    let medSuggestIdx = 0;
+    let medUserNavigated = false;
+    let medSearchTimer = null;
+    let medSearchAbort = null;
+    let strengthOptions = [];
+    let strengthVisible = [];
+    let strengthHighlightIdx = 0;
+    let symptomHighlightIdx = -1;
+    let toastTimer = null;
+    let lastSavedRx = null;
+
+    function escapeHtml(v) {
+      return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+    function showToast(msg, ok=true) {
+      const b = $('toastBanner'); if (!b) return;
+      $('toastText').textContent = msg;
+      $('toastDot').className = `w-2.5 h-2.5 rounded-full ${ok ? 'bg-[#10B981]' : 'bg-[#DC2626]'} shrink-0`;
+      b.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => b.classList.add('hidden'), 2600);
+    }
+    function getSession() {
+      try { return JSON.parse(localStorage.getItem('nexora_session') || 'null'); } catch { return null; }
+    }
+    function applySession() {
+      const s = getSession();
+      const name = (s && s.name) ? s.name : 'Sai Ram Clinic';
+      const id = (s && s.account_id) ? s.account_id : 'CLINIC-01';
+      $('sidebarClinicName').textContent = name;
+      $('sidebarClinicId').textContent = id;
+      $('headerClinicName').textContent = name;
+      $('headerClinicId').textContent = id;
+      $('headerClinicIdMobile').textContent = id;
+      $('workspaceClinicBadge').textContent = id;
+      // sticky doctor
+      const doc = localStorage.getItem('nexora_doctor_name') || '';
+      if (doc && !$('doctorName').value) $('doctorName').value = doc;
+    }
+
+    /* ---------- Sidebar / Nav ---------- */
+    function getSidebarState(){ return localStorage.getItem('nexora_sidebar_collapsed') === 'true'; }
+    function setSidebarState(collapsed){
+      const sidebar = $('sidebar');
+      const chevron = document.querySelector('.collapse-chevron');
+      if (!sidebar) return;
+      if (collapsed) sidebar.classList.add('collapsed');
+      else sidebar.classList.remove('collapsed');
+      if (chevron) chevron.style.transform = collapsed ? 'rotate(180deg)' : 'rotate(0deg)';
+      localStorage.setItem('nexora_sidebar_collapsed', String(collapsed));
+    }
+    function toggleSidebarCollapse(){ setSidebarState(!getSidebarState()); }
+    function openMobileSidebar(){ const s=$('sidebar'); if(s) s.classList.remove('-translate-x-full'); const b=$('mobileBackdrop'); if(b) b.classList.remove('hidden'); }
+    function closeMobileSidebar(){ const s=$('sidebar'); if(s) s.classList.add('-translate-x-full'); const b=$('mobileBackdrop'); if(b) b.classList.add('hidden'); }
+    function toggleMobileSidebar(open){ if (open) openMobileSidebar(); else closeMobileSidebar(); }
+    function handleTopMenuClick(){ if (window.innerWidth < 1024) openMobileSidebar(); else toggleSidebarCollapse(); }
+    function handleSignOut(){ try { localStorage.removeItem('nexora_session'); } catch(_){} window.location.href = '/'; }
+
+    const pageTitles = { workspace: 'Clinic Prescription Workspace', 'todays-patient': "Today's Patient Queue" };
+    function setNavActive(page){
+      ['workspace','todays-patient'].forEach(k => {
+        const btn = $('nav-' + k);
+        if (!btn) return;
+        const active = k === page;
+        btn.className = active
+          ? 'nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-[11px] bg-[#F0FDFA] text-[#0F766E] border border-[#0F766E]/25 font-semibold text-[13.5px] transition-colors cursor-pointer text-left'
+          : 'nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-[11px] text-[#475569] hover:text-[#0F766E] hover:bg-[#F8FAFC] border border-transparent font-medium text-[13.5px] transition-colors cursor-pointer text-left';
+      });
+    }
+    function navigateClinicPage(page){
+      activePage = page;
+      $('page-workspace').classList.toggle('hidden', page !== 'workspace');
+      $('page-todays-patient').classList.toggle('hidden', page !== 'todays-patient');
+      $('headerPageTitle').textContent = pageTitles[page] || 'Clinic Workspace';
+      setNavActive(page);
+      closeMobileSidebar();
+      if (page === 'todays-patient') loadRecentPrescriptions();
+    }
+
+    /* ---------- Symptoms chips ---------- */
+    // Minimal clinic header: symptom/diagnosis UI removed (optional backend fields omitted).
+
+    /* ---------- Templates ---------- */
+    async function loadTemplates(){
+      try {
+        const res = await fetch(`${API}/api/v1/templates`);
+        const data = await res.json();
+        templates = (data.items || []).slice();
+        renderTemplateChips();
+      } catch (e) {
+        $('templateChips').innerHTML = '<span class="text-[12px] text-[#DC2626]">Could not load templates.</span>';
+      }
+    }
+    function renderTemplateChips(){
+      const box = $('templateChips');
+      if (!templates.length) { box.innerHTML = '<span class="text-[12px] text-[#94A3B8]">No templates yet.</span>'; return; }
+      box.innerHTML = templates.map(t => `
+        <button type="button" tabindex="-1" onclick="applyTemplate(${t.id})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#CBD5E1] bg-white hover:bg-[#F0FDFA] hover:border-[#0F766E]/40 text-[12px] font-semibold text-[#334155] hover:text-[#0F766E] transition cursor-pointer" title="${escapeHtml(t.category||'Template')}">
+          <span>${escapeHtml(t.name)}</span>
+          <span class="text-[10px] font-mono text-[#94A3B8]">${(t.medicines||[]).length}</span>
+        </button>`).join('');
+    }
+    function applyTemplate(id){
+      const t = templates.find(x => x.id === id);
+      if (!t) return;
+      const meds = (t.medicines || []).map(m => normalizeMedForComposer({
+        name: m.name, generic: m.generic, dosage_form: m.dosage_form, strength: m.strength,
+        morning: m.morning, afternoon: m.afternoon, night: m.night,
+        frequency_override: m.frequency_override, exact_interval: m.exact_interval,
+        dose_unit: m.dose_unit, food_timing: m.food_timing, duration_days: m.duration_days, notes: m.notes
+      }));
+      prescribed.push(...meds);
+      renderPrescribedList();
+      showToast(`Added ${meds.length} medicine(s) from "${t.name}".`);
+      focusMedicine();
+    }
+    async function saveCurrentAsTemplate(){
+      if (!prescribed.length) { showToast('Add at least one medicine before saving a template.', false); return; }
+      const name = prompt('Template name (e.g. Viral Fever OPD):');
+      if (!name || !name.trim()) return;
+      const payload = { name: name.trim(), category: 'Clinic', medicines: prescribed.map(m => toApiMedicine(m)) };
+      try {
+        const res = await fetch(`${API}/api/v1/templates`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+        const data = await res.json().catch(()=> ({}));
+        if (!res.ok) throw new Error(data.detail || 'Could not save template');
+        showToast('Template saved.');
+        loadTemplates();
+      } catch (e) { showToast(e.message || 'Could not save template.', false); }
+    }
+
+    /* ---------- Instant curated preload + zero-lag search ---------- */
+    async function preloadCurated(){
+      try {
+        const res = await fetch(`${API}/api/v1/medicines/curated`);
+        const data = await res.json().catch(() => ({}));
+        CURATED_CACHE = (data.items || []).filter(m => !m.is_discontinued);
+      } catch (_) { CURATED_CACHE = []; }
+    }
+    function normSearch(v){ return String(v ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+    function medKey(m){
+      if (m && m.id !== undefined && m.id !== null) return `id:${m.id}`;
+      return `name:${normSearch(m && m.name)}`;
+    }
+    function mergeMedicineResults(primary, secondary){
+      const out = [];
+      const seen = new Set();
+      for (const m of [...(primary || []), ...(secondary || [])]) {
+        if (!m) continue;
+        const key = medKey(m);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push(m);
+      }
+      return out.slice(0, 10);
+    }
+    function filterCurated(q){
+      const nq = normSearch(q);
+      if (!nq) return [];
+      // STRICT prefix-only: name must START with query (space/hyphen equivalent via normSearch).
+      // Never match middle/second-word or generic-only contains.
+      const prefix = [];
+      for (const m of CURATED_CACHE) {
+        if (m.is_discontinued) continue;
+        const name = normSearch(m.name || '');
+        if (name.startsWith(nq)) prefix.push(m);
+      }
+      // Ranking: highest usage_count first, then shorter/cleaner name
+      prefix.sort((a,b) => {
+        const ua = Number(a.usage_count || 0), ub = Number(b.usage_count || 0);
+        if (ub !== ua) return ub - ua;
+        const la = normSearch(a.name||'').length, lb = normSearch(b.name||'').length;
+        if (la !== lb) return la - lb;
+        return String(a.name||'').localeCompare(String(b.name||''));
+      });
+      return prefix.slice(0, 10);
+    }
+    function currentLocalResults(q){
+      const local = filterCurated(q);
+      return SEARCH_CACHE.has(q) ? mergeMedicineResults(local, SEARCH_CACHE.get(q)) : local;
+    }
+    function setMedSpinner(on){ const el = $('medSearchSpinner'); if (el) el.classList.toggle('hidden', !on); }
+    function hideMedSuggestions(){
+      const b = $('medSuggestions');
+      if (b) { b.classList.add('hidden'); b.innerHTML = ''; }
+      medSuggest = [];
+      medSuggestIdx = 0;
+      medUserNavigated = false;
+    }
+    function renderMedSuggestions(items, preserveHighlight=false){
+      const box = $('medSuggestions');
+      medSuggest = (items || []).slice(0, 10);
+      if (!medSuggest.length) { hideMedSuggestions(); return; }
+      if (!preserveHighlight || medSuggestIdx < 0 || medSuggestIdx >= medSuggest.length) medSuggestIdx = 0;
+      box.innerHTML = medSuggest.map((m, i) => {
+        const active = i === medSuggestIdx;
+        const generic = (m.generic && m.generic !== m.name) ? m.generic : (m.composition_raw || '');
+        const strengths = Array.isArray(m.strengths) ? m.strengths.slice(0, 4) : [];
+        const meta = strengths.length ? `Strengths: ${strengths.join(', ')}` : '';
+        const line2 = [generic, meta].filter(Boolean).join(' ? ');
+        const tag = (m.source === 'curated' || m.source === 'custom')
+          ? escapeHtml(m.source)
+          : (Number(m.usage_count || 0) > 0 ? `Used ${Number(m.usage_count)}` : 'Catalog');
+        return `
+          <button type="button" tabindex="-1" data-idx="${i}" class="med-sug ${active ? 'active ' : ''}w-full text-left px-3 py-2.5 border-b border-[#F1F5F9] last:border-b-0 ${active ? 'bg-[#F0FDFA]' : 'hover:bg-[#F8FAFC]'}">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2 min-w-0 flex-1">
+                <span class="text-[13px] font-semibold text-[#0F172A] truncate">${escapeHtml(m.name || '')}</span>
+                ${m.default_form ? `<span class="px-1.5 py-0.5 rounded bg-[#F1F5F9] text-[10px] font-semibold text-[#475569] shrink-0">${escapeHtml(m.default_form)}</span>` : ''}
+              </div>
+              <span class="px-1.5 py-0.5 rounded bg-[#ECFDF5] text-[10px] font-semibold text-[#059669] shrink-0 whitespace-nowrap">${tag}</span>
+            </div>
+            ${line2 ? `<div class="text-[11px] text-[#64748B] mt-1 truncate">${escapeHtml(line2)}</div>` : ''}
+          </button>`;
+      }).join('');
+      box.classList.remove('hidden');
+      box.querySelectorAll('.med-sug').forEach(btn => {
+        btn.addEventListener('mousedown', (e) => { e.preventDefault(); selectMedicineSuggestion(Number(btn.dataset.idx)); });
+      });
+      if (preserveHighlight) {
+        const active = box.querySelector('.med-sug.active');
+        if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest' });
+      }
+    }
+    function moveMedHighlight(dir){
+      if (!medSuggest.length) return;
+      medUserNavigated = true;
+      medSuggestIdx = (medSuggestIdx + dir + medSuggest.length) % medSuggest.length;
+      renderMedSuggestions(medSuggest, true);
+    }
+    function onMedicineInput(){
+      const q = $('medNameInput').value.trim();
+      currentCatalogSelection = null;
+      medUserNavigated = false;
+      medSuggestIdx = 0;
+      if (!q) { hideMedSuggestions(); setMedSpinner(false); return; }
+      // 0ms: instant curated filter, plus cached full-catalog results if already fetched.
+      renderMedSuggestions(currentLocalResults(q), false);
+      if (SEARCH_CACHE.has(q)) { setMedSpinner(false); return; }
+      scheduleMedSearch(q);
+    }
+    function scheduleMedSearch(q){
+      clearTimeout(medSearchTimer);
+      if (medSearchAbort) medSearchAbort.abort();
+      if (!q) return;
+      medSearchTimer = setTimeout(() => searchMedicines(q), 25);
+    }
+    async function searchMedicines(q){
+      if (medSearchAbort) medSearchAbort.abort();
+      const ctrl = new AbortController();
+      medSearchAbort = ctrl;
+      setMedSpinner(true);
+      try {
+        const res = await fetch(`${API}/api/v1/medicines/search?q=${encodeURIComponent(q)}&limit=10`, { signal: ctrl.signal });
+        const data = await res.json().catch(() => ({}));
+        if (ctrl.signal.aborted) return;
+        const results = data.results || [];
+        SEARCH_CACHE.set(q, results);
+        if ($('medNameInput').value.trim() === q) {
+          const nq = normSearch(q);
+          const merged = mergeMedicineResults(filterCurated(q), results)
+            .filter(m => normSearch(m.name||'').startsWith(nq))
+            .sort((a,b) => {
+              const ua = Number(a.usage_count||0), ub = Number(b.usage_count||0);
+              if (ub !== ua) return ub - ua;
+              const la = normSearch(a.name||'').length, lb = normSearch(b.name||'').length;
+              if (la !== lb) return la - lb;
+              return String(a.name||'').localeCompare(String(b.name||''));
+            })
+            .slice(0,10);
+          renderMedSuggestions(merged, medUserNavigated);
+        }
+      } catch (e) {
+        if (e.name !== 'AbortError') setMedSpinner(false);
+      } finally {
+        if (medSearchAbort === ctrl) { setMedSpinner(false); medSearchAbort = null; }
+      }
+    }
+    function hideMedSuggestionsAndSelect(q){
+      const local = filterCurated(q);
+      if (local.length) {
+        renderMedSuggestions(local, false);
+        selectMedicineSuggestion(0);
+        return;
+      }
+      acceptTypedMedicine(q);
+    }
+    function acceptTypedMedicine(q){
+      currentCatalogSelection = null;
+      $('composerMeta').textContent = inferFormFromName(q) || 'Custom entry';
+      setStrengthChips([]);
+      hideMedSuggestions();
+      focusStrength();
+    }
+    function selectMedicineSuggestion(index){
+      const m = medSuggest[index] || medSuggest[0];
+      if (!m) return;
+      currentCatalogSelection = m;
+      $('medNameInput').value = m.name || '';
+      $('composerMeta').innerHTML = `${escapeHtml(m.default_form || '—')}${m.generic ? ' • <span class="text-[#64748B]">' + escapeHtml(m.generic) + '</span>' : ''} <span class="text-[#94A3B8]">(${escapeHtml(m.source || 'catalog')})</span>`;
+      setStrengthChips(m.strengths || []);
+      hideMedSuggestions();
+      focusStrength();
+    }
+
+    /* ---------- Strength chips + commit ---------- */
+    function renderStrengthChips(preserve=false){
+      const box = $('strengthChips');
+      if (!strengthVisible.length) { box.innerHTML = ''; return; }
+      if (!preserve || strengthHighlightIdx < 0 || strengthHighlightIdx >= strengthVisible.length) strengthHighlightIdx = 0;
+      box.innerHTML = strengthVisible.map((s, i) => {
+        const on = i === strengthHighlightIdx;
+        return `<button type="button" tabindex="-1" data-strength="${escapeHtml(s)}" class="strength-chip ${on ? 'active ' : ''}px-2 py-1 rounded-md border ${on ? 'border-[#0F766E] bg-[#F0FDFA] text-[#0F766E]' : 'border-[#E2E8F0] bg-white text-[#475569]'} text-[10px] font-semibold hover:border-[#0F766E] hover:text-[#0F766E] cursor-pointer">${escapeHtml(s)}</button>`;
+      }).join('');
+      box.querySelectorAll('.strength-chip').forEach(btn => btn.addEventListener('mousedown', (e) => { e.preventDefault(); commitStrengthWith(btn.dataset.strength); }));
+    }
+    function setStrengthChips(strengths){
+      strengthOptions = (Array.isArray(strengths) ? strengths : []).filter(Boolean).map(String);
+      strengthVisible = strengthOptions.slice();
+      strengthHighlightIdx = 0;
+      $('medStrengthInput').placeholder = strengthOptions[0] || 'e.g. 500 mg';
+      renderStrengthChips(false);
+      renderStrengthDropdown(false);
+    }
+    function setStrengthChipsActive(val){
+      const v = String(val || '').trim().toLowerCase();
+      const idx = strengthVisible.findIndex(s => s.trim().toLowerCase() === v);
+      if (idx >= 0) { strengthHighlightIdx = idx; renderStrengthChips(true); renderStrengthDropdown(true); }
+    }
+    function filterStrengthChips(typed){
+      const t = String(typed || '').trim().toLowerCase();
+      const nt = normSearch(t);
+      strengthVisible = !t ? strengthOptions.slice() : strengthOptions.filter(s => s.toLowerCase().includes(t) || (!nt ? true : normSearch(s).includes(nt)));
+      strengthHighlightIdx = 0;
+      renderStrengthChips(false);
+      if (strengthVisible.length) openStrengthDropdown(); else renderStrengthDropdown(false);
+    }
+    function moveStrengthHighlight(dir){
+      if (!strengthVisible.length) return;
+      strengthHighlightIdx = (strengthHighlightIdx + dir + strengthVisible.length) % strengthVisible.length;
+      renderStrengthChips(true);
+      openStrengthDropdown(true);
+    }
+    function commitStrengthWith(val){
+      $('medStrengthInput').value = val || '';
+      setStrengthChipsActive(val || '');
+      closeStrengthDropdown();
+      focusMorning();
+    }
+    function commitStrength(){
+      const typed = $('medStrengthInput').value.trim();
+      if (typed) {
+        const match = strengthVisible.find(s => s.toLowerCase() === typed.toLowerCase());
+        if (match) $('medStrengthInput').value = match;
+        setStrengthChipsActive($('medStrengthInput').value);
+        closeStrengthDropdown();
+      } else if (strengthVisible.length) {
+        const pick = strengthVisible[strengthHighlightIdx] || strengthVisible[0];
+        $('medStrengthInput').value = pick;
+        setStrengthChipsActive(pick);
+        closeStrengthDropdown();
+      }
+      focusMorning();
+    }
+
+    function renderStrengthDropdown(preserve=false){
+      const box = $('strengthDropdown');
+      if (!box) return;
+      if (!strengthVisible.length) {
+        box.innerHTML = '<div class="px-3 py-2 text-[11px] text-[#94A3B8]">Type a strength, then press Enter.</div>';
+        return;
+      }
+      if (!preserve || strengthHighlightIdx < 0 || strengthHighlightIdx >= strengthVisible.length) strengthHighlightIdx = 0;
+      box.innerHTML = strengthVisible.map((s, i) => {
+        const on = i === strengthHighlightIdx;
+        return `<button type="button" tabindex="-1" data-strength="${escapeHtml(s)}" class="strength-option w-full text-left px-3 py-2 border-b border-[#F1F5F9] last:border-b-0 text-[12.5px] font-semibold ${on ? 'bg-[#F0FDFA] text-[#0F766E]' : 'text-[#334155] hover:bg-[#F8FAFC]'}">${escapeHtml(s)}</button>`;
+      }).join('');
+      box.querySelectorAll('.strength-option').forEach(btn => btn.addEventListener('mousedown', (e) => { e.preventDefault(); commitStrengthWith(btn.dataset.strength); }));
+      if (preserve) {
+        const active = box.querySelectorAll('.strength-option')[strengthHighlightIdx];
+        if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest' });
+      }
+    }
+    function openStrengthDropdown(preserve=false){
+      const box = $('strengthDropdown');
+      if (!box) return;
+      renderStrengthDropdown(preserve);
+      box.classList.remove('hidden');
+    }
+    function closeStrengthDropdown(){
+      const box = $('strengthDropdown');
+      if (box) box.classList.add('hidden');
+    }
+    function toggleStrengthDropdown(){
+      const box = $('strengthDropdown');
+      if (!box) return;
+      if (box.classList.contains('hidden')) { openStrengthDropdown(); $('medStrengthInput').focus(); }
+      else closeStrengthDropdown();
+    }
+
+    /* ---------- Composer state / helpers ---------- */
+    function getComposerMed(){
+      const form = $('formBadgeSelect').value || (currentCatalogSelection && (currentCatalogSelection.default_form || currentCatalogSelection.med_type)) || inferFormFromName($('medNameInput').value);
+      return {
+        name: $('medNameInput').value.trim(),
+        generic: (currentCatalogSelection && currentCatalogSelection.generic) || '',
+        dosage_form: form,
+        strength: $('medStrengthInput').value.trim(),
+        morning: $('doseMorning').value.trim(),
+        afternoon: $('doseAfternoon').value.trim(),
+        night: $('doseNight').value.trim(),
+        frequency_override: ($('medNameInput').dataset.freqOverride || ''),
+        exact_interval: ($('medNameInput').dataset.exactInterval || ''),
+        dose_unit: inferDoseUnit(form),
+        food_timing: $('foodInput').dataset.value || 'ANY',
+        duration_days: $('daysInput').value.trim(),
+        notes: $('medNoteInput').value.trim(),
+      };
+    }
+    function inferFormFromName(name){
+      const n = String(name || '').toLowerCase();
+      if (/\b(tab|tablet)\b/.test(n)) return 'Tab';
+      if (/\b(cap|capsule)\b/.test(n)) return 'Cap';
+      if (/\b(syr|syrup)\b/.test(n)) return 'Syr';
+      if (/\b(susp|suspension)\b/.test(n)) return 'Susp';
+      if (/\b(drop|drops)\b/.test(n)) return 'Drop';
+      if (/\b(inj|injection)\b/.test(n)) return 'Inj';
+      if (/\b(oint|ointment)\b/.test(n)) return 'Oint';
+      if (/\b(gel)\b/.test(n)) return 'Gel';
+      if (/\b(cream)\b/.test(n)) return 'Cream';
+      if (/\b(sachet)\b/.test(n)) return 'Sachet';
+      if (/\b(inhaler|inh)\b/.test(n)) return 'Inh';
+      if (/\b(powder)\b/.test(n)) return 'Powder';
+      return (currentCatalogSelection && currentCatalogSelection.default_form) || '';
+    }
+    function inferDoseUnit(form){
+      const f = String(form || '').toLowerCase();
+      if (['tab','tablet'].includes(f)) return 'tab';
+      if (['cap','capsule'].includes(f)) return 'cap';
+      if (['sachet'].includes(f)) return 'sachet';
+      if (['powder'].includes(f)) return 'powder';
+      if (['syr','syrup','susp','suspension'].includes(f)) return 'ml';
+      if (['drop','drops'].includes(f)) return 'drops';
+      if (['inj','injection'].includes(f)) return 'ml';
+      return '';
+    }
+    function parseNum(v){ const s = String(v ?? '').trim(); if (!s) return null; const n = Number(s); return Number.isFinite(n) ? n : null; }
+    function calcQtyPreview(){
+      const m = getComposerMed();
+      const override = (m.frequency_override || '').toUpperCase();
+      if (override === 'SOS' || override === 'STAT') return '—';
+      const a = parseNum(m.morning), b = parseNum(m.afternoon), c = parseNum(m.night), d = parseNum(m.duration_days);
+      if ([a,b,c,d].some(x => x === null)) return '—';
+      if (d <= 0 || a < 0 || b < 0 || c < 0) return '—';
+      const form = (m.dosage_form || '').toLowerCase();
+      const unit = (m.dose_unit || '').toLowerCase();
+      const nonCountForms = ['syr','syrup','susp','suspension','drop','drops','inj','injection','cream','gel','ointment','oint','inhaler','inh','solution','lotion'];
+      const nonCountUnits = ['ml','drop','drops','gtt','puff','puffs','iu','g','spray','sprays','l'];
+      const total = (a + b + c) * d;
+      if (!Number.isFinite(total) || total < 0) return '—';
+      const totalText = Number.isInteger(total) ? String(total) : String(Number(total.toFixed(2)));
+      if (nonCountForms.includes(form) || nonCountUnits.includes(unit)) return `= ${totalText} ${unit || 'ml'}`;
+      return `= ${totalText} ${unit || 'tabs'}`;
+    }
+    function refreshQtyPreview(){ const el = $('qtyPreviewValue'); if (el) el.textContent = calcQtyPreview(); }
+    function normalizeMedForComposer(m){
+      const med = {
+        name: String(m.name || '').trim(), generic: String(m.generic || '').trim(), dosage_form: String(m.dosage_form || '').trim(), strength: String(m.strength || '').trim(),
+        morning: (m.morning ?? '') === '' ? '' : String(m.morning), afternoon: (m.afternoon ?? '') === '' ? '' : String(m.afternoon), night: (m.night ?? '') === '' ? '' : String(m.night),
+        frequency_override: String(m.frequency_override || '').trim().toUpperCase(), exact_interval: String(m.exact_interval || '').trim(),
+        dose_unit: String(m.dose_unit || inferDoseUnit(m.dosage_form || '')).trim(), food_timing: String(m.food_timing || 'ANY').trim().toUpperCase(),
+        duration_days: (m.duration_days ?? '') === '' ? '' : String(m.duration_days), notes: String(m.notes || '').trim()
+      };
+      const slots = [med.morning || '0', med.afternoon || '0', med.night || '0'];
+      med.schedule_compact = med.frequency_override ? (med.frequency_override + (slots.some(s => s !== '0') ? ` (${slots.join('-')})` : '')) : slots.join('-');
+      const foodMap = { AF:'After Food', BF:'Before Food', WITH_FOOD:'With Food', ANY:'Any / No restriction' };
+      med.food_timing_display = foodMap[med.food_timing] || med.food_timing || 'Any / No restriction';
+      med.total_qty = calcQtyPreviewForMed(med);
+      return med;
+    }
+    function calcQtyPreviewForMed(med){
+      const override = (med.frequency_override || '').toUpperCase();
+      if (override === 'SOS' || override === 'STAT') return null;
+      const a = parseNum(med.morning), b = parseNum(med.afternoon), c = parseNum(med.night), d = parseNum(med.duration_days);
+      if ([a,b,c,d].some(x => x === null)) return null;
+      const form = (med.dosage_form || '').toLowerCase();
+      const unit = (med.dose_unit || '').toLowerCase();
+      const nonCountForms = ['syr','syrup','susp','suspension','drop','drops','inj','injection','cream','gel','ointment','oint','inhaler','inh','solution','lotion'];
+      const nonCountUnits = ['ml','drop','drops','gtt','puff','puffs','iu','g','spray','sprays','l'];
+      if (nonCountForms.includes(form) || nonCountUnits.includes(unit)) return null;
+      const total = (a + b + c) * d;
+      if (!Number.isFinite(total) || total < 0) return null;
+      return Number.isInteger(total) ? total : Number(total.toFixed(2));
+    }
+    function toApiMedicine(m){
+      const n = v => { if (v === '' || v === null || v === undefined) return null; const x = Number(v); return Number.isFinite(x) ? x : v; };
+      return { name:m.name, generic:m.generic || null, dosage_form:m.dosage_form || null, strength:m.strength || null,
+        morning:n(m.morning), afternoon:n(m.afternoon), night:n(m.night),
+        frequency_override:m.frequency_override || null, exact_interval:m.exact_interval || null, dose_unit:m.dose_unit || null,
+        food_timing:m.food_timing || 'ANY', duration_days:n(m.duration_days), notes:m.notes || null };
+    }
+    function resetComposer(){
+      $('medNameInput').value = ''; currentCatalogSelection = null; $('composerMeta').innerHTML = ''; hideMedSuggestions(); clearTimeout(medSearchTimer); setMedSpinner(false);
+      $('medStrengthInput').value = ''; $('medStrengthInput').placeholder = 'e.g. 500 mg'; setStrengthChips([]); closeStrengthDropdown();
+      $('doseMorning').value = ''; $('doseAfternoon').value = ''; $('doseNight').value = '';
+      $('medNameInput').dataset.freqOverride = ''; $('medNameInput').dataset.exactInterval = '';
+      $('formBadgeSelect').value = '';
+      setFood('ANY');
+      $('daysInput').value = ''; $('medNoteInput').value = ''; setOverrideChipActive('');
+      refreshQtyPreview(); setStep(1);
+    }
+    function renderPrescribedList(){
+      const box = $('prescribedList'); const empty = $('emptyMedsState'); $('medCountBadge').textContent = String(prescribed.length);
+      if (!prescribed.length) { box.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+      box.innerHTML = prescribed.map((m, i) => {
+        const qty = (m.total_qty === null || m.total_qty === undefined) ? '—' : String(m.total_qty);
+        const genericLine = m.generic ? `<div class="text-[11px] text-[#64748B] mt-0.5 truncate">${escapeHtml(m.generic)}</div>` : '';
+        return `<div class="rounded-[12px] border border-[#E2E8F0] bg-white p-3.5">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-semibold text-[13.5px] text-[#0F172A]">${escapeHtml(m.name)}</span>
+                ${m.dosage_form ? `<span class="px-1.5 py-0.5 rounded bg-[#F1F5F9] text-[10px] font-semibold text-[#475569]">${escapeHtml(m.dosage_form)}</span>` : ''}
+                ${m.strength ? `<span class="px-1.5 py-0.5 rounded bg-[#F8FAFC] border border-[#E2E8F0] text-[10px] font-mono font-semibold text-[#334155]">${escapeHtml(m.strength)}</span>` : ''}
+              </div>${genericLine}
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" tabindex="-1" onclick="editMedicine(${i})" class="text-[12px] font-semibold text-[#0F766E] hover:underline cursor-pointer">Edit</button>
+              <button type="button" tabindex="-1" onclick="removeMedicine(${i})" class="text-[12px] font-semibold text-[#DC2626] hover:underline cursor-pointer">Remove</button>
+            </div>
+          </div>
+          <div class="mt-2.5 grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px]">
+            <div class="px-2.5 py-2 rounded-[8px] bg-[#F8FAFC] border border-[#F1F5F9]"><div class="text-[#64748B] uppercase tracking-wider font-semibold text-[10px]">Schedule</div><div class="font-mono font-semibold text-[#0F172A] mt-0.5">${escapeHtml(m.schedule_compact || '')}</div></div>
+            <div class="px-2.5 py-2 rounded-[8px] bg-[#F8FAFC] border border-[#F1F5F9]"><div class="text-[#64748B] uppercase tracking-wider font-semibold text-[10px]">Food</div><div class="font-semibold text-[#0F172A] mt-0.5">${escapeHtml(m.food_timing_display || '')}</div></div>
+            <div class="px-2.5 py-2 rounded-[8px] bg-[#F8FAFC] border border-[#F1F5F9]"><div class="text-[#64748B] uppercase tracking-wider font-semibold text-[10px]">Days</div><div class="font-mono font-semibold text-[#0F172A] mt-0.5">${escapeHtml(m.duration_days || '—')}</div></div>
+            <div class="px-2.5 py-2 rounded-[8px] bg-[#F0FDFA] border border-[#0F766E]/15"><div class="text-[#0F766E] uppercase tracking-wider font-semibold text-[10px]">Total Qty</div><div class="font-mono font-bold text-[#0F766E] mt-0.5">${escapeHtml(qty)}</div></div>
+            <div class="px-2.5 py-2 rounded-[8px] bg-[#F8FAFC] border border-[#F1F5F9] col-span-2 sm:col-span-1"><div class="text-[#64748B] uppercase tracking-wider font-semibold text-[10px]">Note</div><div class="text-[#0F172A] mt-0.5 truncate">${escapeHtml(m.notes || '—')}</div></div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+    function removeMedicine(i){ prescribed.splice(i, 1); renderPrescribedList(); focusMedicine(); }
+    function editMedicine(i){
+      const m = prescribed[i]; if (!m) return; prescribed.splice(i, 1); renderPrescribedList();
+      $('medNameInput').value = m.name || '';
+      currentCatalogSelection = { name:m.name, generic:m.generic, default_form:m.dosage_form, strengths:m.strength ? [m.strength] : [] };
+      $('composerMeta').innerHTML = `${escapeHtml(m.dosage_form || '—')}${m.generic ? ' • <span class="text-[#64748B]">' + escapeHtml(m.generic) + '</span>' : ''}`;
+      $('formBadgeSelect').value = m.dosage_form || '';
+      setStrengthChips(m.strength ? [m.strength] : []);
+      $('medStrengthInput').value = m.strength || '';
+      setStrengthChipsActive(m.strength || '');
+      $('doseMorning').value = m.morning || ''; $('doseAfternoon').value = m.afternoon || ''; $('doseNight').value = m.night || '';
+      $('medNameInput').dataset.freqOverride = m.frequency_override || ''; $('medNameInput').dataset.exactInterval = m.exact_interval || ''; setOverrideChipActive(m.frequency_override || '');
+      setFood(m.food_timing || 'ANY');
+      $('daysInput').value = m.duration_days || ''; $('medNoteInput').value = m.notes || ''; refreshQtyPreview(); focusMedicine(); showToast('Medicine loaded for edit. Press Enter on Days to re-add.');
+    }
+    function clearMedicineList(){ if (!prescribed.length) return; if (!confirm('Clear all prescribed medicines?')) return; prescribed = []; renderPrescribedList(); focusMedicine(); }
+
+    /* ---------- Razor-clean keyboard composer ---------- */
+    const ACTIVE_INPUT_CLASSES = ['ring-2', 'ring-[#0F766E]/20', 'border-[#0F766E]', 'bg-[#F0FDFA]/50'];
+    const STEP_INPUTS = {
+      1: ['medNameInput'],
+      2: ['medStrengthInput'],
+      3: ['doseMorning','doseAfternoon','doseNight'],
+      4: ['foodInput'],
+      5: ['daysInput']
+    };
+    function setStep(n){
+      // Optional legacy step pills (not present in current layout) ? harmless no-op if absent.
+      for (let i = 1; i <= 5; i++) {
+        const el = $('stepPill' + i);
+        if (el) el.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold ' + (i === n ? 'bg-[#0F766E] text-white' : 'bg-[#F1F5F9] text-[#64748B]');
+      }
+      // Apply highlight STRICTLY to input elements (never wrapper divs containing labels/dropdowns).
+      const active = new Set(STEP_INPUTS[n] || []);
+      Object.values(STEP_INPUTS).flat().forEach(id => {
+        const el = $(id); if (!el) return;
+        const on = active.has(id);
+        ACTIVE_INPUT_CLASSES.forEach(cls => el.classList.toggle(cls, on));
+      });
+    }
+    function focusMedicine(){ setStep(1); const el = $('medNameInput'); if (el) el.focus(); }
+    function focusStrength(){ setStep(2); const el = $('medStrengthInput'); if (el) { el.focus(); el.select(); if (strengthVisible.length) openStrengthDropdown(); } }
+    function focusMorning(){ setStep(3); const el = $('doseMorning'); if (el) { el.focus(); el.select(); } }
+    function focusAfternoon(){ setStep(3); const el = $('doseAfternoon'); if (el) { el.focus(); el.select(); } }
+    function focusNight(){ setStep(3); const el = $('doseNight'); if (el) { el.focus(); el.select(); } }
+    function focusFood(){ setStep(4); const el = $('foodInput'); if (el) el.focus(); }
+    function focusDays(){ setStep(5); const el = $('daysInput'); if (el) { el.focus(); el.select(); } }
+    function applyOverride(code){
+      const c = String(code || '').toUpperCase();
+      const cur = ($('medNameInput').dataset.freqOverride || '').toUpperCase();
+      const next = cur === c ? '' : c;
+      $('medNameInput').dataset.freqOverride = next;
+      setOverrideChipActive(next);
+      if (next === 'SOS' || next === 'STAT') focusFood();
+      refreshQtyPreview();
+    }
+    function setOverrideChipActive(code){
+      const active = String(code || '').toUpperCase();
+      document.querySelectorAll('.override-chip').forEach(btn => {
+        const on = btn.dataset.override.toUpperCase() === active;
+        btn.className = `override-chip px-2 py-0.5 rounded-md border ${on ? 'border-[#0F766E] bg-[#F0FDFA] text-[#0F766E]' : 'border-[#E2E8F0] bg-white text-[#475569]'} text-[10px] font-semibold hover:border-[#0F766E] hover:text-[#0F766E] cursor-pointer`;
+      });
+    }
+    function setFood(val){
+      const v = String(val || 'ANY').toUpperCase();
+      const labels = { AF:'After Food', BF:'Before Food', WITH_FOOD:'With Food', ANY:'Any' };
+      $('foodInput').dataset.value = v;
+      $('foodInput').value = labels[v] || 'Any';
+      setFoodChipActive(v);
+    }
+    function setFoodChipActive(val){
+      const active = String(val || 'ANY').toUpperCase();
+      document.querySelectorAll('.food-chip').forEach(btn => {
+        const on = btn.dataset.food.toUpperCase() === active;
+        btn.className = `food-chip px-1.5 py-0.5 rounded-md border ${on ? 'border-[#0F766E] bg-[#F0FDFA] text-[#0F766E]' : 'border-[#E2E8F0] bg-white text-[#475569]'} text-[10px] font-semibold hover:border-[#0F766E] hover:text-[#0F766E] cursor-pointer`;
+      });
+    }
+    function normalizeFoodInput(raw){
+      const v = String(raw || '').trim().toUpperCase();
+      if (!v || v === 'S' || v === 'N' || v === 'ANY') return 'ANY';
+      if (v === 'A' || v === 'AF' || v === 'AFTER') return 'AF';
+      if (v === 'B' || v === 'BF' || v === 'BEFORE') return 'BF';
+      if (v === 'W' || v === 'WF' || v === 'WITH' || v === 'WITH_FOOD') return 'WITH_FOOD';
+      return 'ANY';
+    }
+    function addMedicineFromComposer(){
+      const m = getComposerMed();
+      if (!m.name) { showToast('Enter medicine name.', false); focusMedicine(); return; }
+      const override = (m.frequency_override || '').toUpperCase();
+      const daysOk = m.duration_days && Number(m.duration_days) > 0;
+      if (!daysOk && override !== 'SOS' && override !== 'STAT') { showToast('Enter days (or use SOS/STAT).', false); focusDays(); return; }
+      const hasSlots = [m.morning, m.afternoon, m.night].some(v => String(v).trim() !== '');
+      if (!hasSlots && !override) { showToast('Enter M-A-N or pick an override.', false); focusMorning(); return; }
+      prescribed.push(normalizeMedForComposer(m));
+      renderPrescribedList(); resetComposer(); focusMedicine(); showToast('Medicine added.');
+    }
+    function handleDoseKey(e, next, prev){
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const k = e.key;
+      if (/^[0-9]$/.test(k)) { e.preventDefault(); e.target.value = k; refreshQtyPreview(); next(); return; }
+      if (k === 'h' || k === 'H' || k === '.') { e.preventDefault(); e.target.value = '0.5'; refreshQtyPreview(); next(); return; }
+      if (k === 'Enter' || k === 'Tab') { e.preventDefault(); if (!e.target.value) e.target.value = '0'; refreshQtyPreview(); next(); return; }
+      if (k === 'Backspace') { e.preventDefault(); if (e.target.value) { e.target.value = ''; refreshQtyPreview(); } else prev(); return; }
+      if (k.length === 1) e.preventDefault();
+    }
+    function handleGlobalShortcuts(e){
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        if (activePage === 'workspace') openVerifyConfirmModal();
+        return;
+      }
+      if (!$('verifyConfirmModal').classList.contains('hidden') && e.key === 'Enter' && !e.repeat) {
+        e.preventDefault();
+        confirmVerifyAndLockPrescription();
+      }
+    }
+    function attachComposerKeys(){
+      const med = $('medNameInput'), str = $('medStrengthInput'), morn = $('doseMorning'), aft = $('doseAfternoon'), night = $('doseNight'), food = $('foodInput'), days = $('daysInput');
+      med.addEventListener('input', onMedicineInput);
+      med.addEventListener('focus', () => { setStep(1); const q = med.value.trim(); if (q) renderMedSuggestions(currentLocalResults(q), medUserNavigated); });
+      med.addEventListener('blur', () => setTimeout(hideMedSuggestions, 120));
+      med.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey) return;
+        const open = !$('medSuggestions').classList.contains('hidden');
+        if (e.key === 'ArrowDown' && open) { e.preventDefault(); moveMedHighlight(1); }
+        else if (e.key === 'ArrowUp' && open) { e.preventDefault(); moveMedHighlight(-1); }
+        else if (e.key === 'Enter') {
+          e.preventDefault();
+          if (medSuggest.length) { selectMedicineSuggestion(medSuggestIdx >= 0 ? medSuggestIdx : 0); return; }
+          const q = med.value.trim();
+          if (q) hideMedSuggestionsAndSelect(q);
+        } else if (e.key === 'Escape') { hideMedSuggestions(); }
+      });
+
+      str.addEventListener('focus', () => { setStep(2); if (strengthVisible.length) openStrengthDropdown(); });
+      str.addEventListener('input', (e) => { filterStrengthChips(e.target.value); refreshQtyPreview(); });
+      str.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey) return;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); moveStrengthHighlight(1); }
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); moveStrengthHighlight(-1); }
+        else if (e.key === 'Enter') { e.preventDefault(); commitStrength(); }
+        else if (e.key === 'Escape') { e.preventDefault(); closeStrengthDropdown(); }
+        else if (e.key === 'Backspace' && !str.value) { e.preventDefault(); closeStrengthDropdown(); focusMedicine(); }
+      });
+
+      [morn, aft, night].forEach(inp => {
+        inp.addEventListener('focus', () => setStep(3));
+        inp.addEventListener('input', refreshQtyPreview);
+      });
+      morn.addEventListener('keydown', e => handleDoseKey(e, focusAfternoon, focusStrength));
+      aft.addEventListener('keydown', e => handleDoseKey(e, focusNight, focusMorning));
+      night.addEventListener('keydown', e => handleDoseKey(e, focusFood, focusAfternoon));
+
+      food.addEventListener('focus', () => setStep(4));
+      food.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey) return;
+        const k = e.key.toLowerCase();
+        if (k === 'a') { e.preventDefault(); setFood('AF'); focusDays(); }
+        else if (k === 'b') { e.preventDefault(); setFood('BF'); focusDays(); }
+        else if (k === 'w') { e.preventDefault(); setFood('WITH_FOOD'); focusDays(); }
+        else if (k === 's' || k === 'enter' || k === ' ') { e.preventDefault(); setFood('ANY'); focusDays(); }
+        else if (k === 'backspace') { e.preventDefault(); focusNight(); }
+        else if (k.length === 1) { e.preventDefault(); }
+      });
+
+      days.addEventListener('focus', () => setStep(5));
+      days.addEventListener('input', refreshQtyPreview);
+      days.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey) return;
+        if (e.key === 'Enter') { e.preventDefault(); addMedicineFromComposer(); }
+        else if (e.key === 'Backspace' && !days.value) { e.preventDefault(); focusFood(); }
+      });
+
+      document.querySelectorAll('.override-chip').forEach(btn => btn.addEventListener('mousedown', (e) => { e.preventDefault(); applyOverride(btn.dataset.override); }));
+      document.querySelectorAll('.food-chip').forEach(btn => btn.addEventListener('mousedown', (e) => { e.preventDefault(); setFood(btn.dataset.food); focusDays(); }));
+      document.querySelectorAll('.days-chip').forEach(btn => btn.addEventListener('mousedown', (e) => { e.preventDefault(); $('daysInput').value = btn.dataset.days; refreshQtyPreview(); addMedicineFromComposer(); }));
+    }
+
+    /* ---------- Save / Verify ---------- */
+    function getDoctorName(){ const v=$('doctorName').value.trim(); if(v) localStorage.setItem('nexora_doctor_name', v); return v; }
+    function getPatientName(){ return $('patientName').value.trim() || 'Unnamed Patient'; }
+    function openVerifyConfirmModal(){
+      if(!prescribed.length){ showToast('Add at least one medicine before saving.', false); return; }
+      const doc=getDoctorName();
+      if(!doc){ showToast('Enter doctor name (sticky) before saving.', false); $('doctorName').focus(); return; }
+      $('confirmModalPatient').textContent = getPatientName();
+      $('confirmModalDoctor').textContent = doc;
+      $('confirmModalMedCount').textContent = prescribed.length + (prescribed.length===1?' Medicine':' Medicines');
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      $('verifyConfirmModal').classList.remove('hidden');
+    }
+    function closeVerifyConfirmModal(){ $('verifyConfirmModal').classList.add('hidden'); }
+    async function confirmVerifyAndLockPrescription(){
+      const btn=$('confirmSaveBtn'); btn.disabled=true; btn.textContent='Saving...';
+      try {
+        const sess = getSession() || {};
+        const payload = {
+          patient_name: $('patientName').value.trim() || null,
+          doctor_name: getDoctorName(),
+          clinic_name: sess.name || 'Clinic',
+          clinic_id: sess.account_id || 'CLINIC-01',
+          confirmed_by_human: true,
+          medicines: prescribed.map(m => toApiMedicine(m))
+        };
+        const res = await fetch(`${API}/api/v1/prescriptions/verify-and-save`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+        const data = await res.json().catch(()=> ({}));
+        if(!res.ok) throw new Error(data.detail || 'Save failed');
+        lastSavedRx = data;
+        closeVerifyConfirmModal();
+        $('resultRxCode').textContent = data.rx_code || 'NX-??????';
+        $('rxResultModal').classList.remove('hidden');
+        // refresh recent in background
+        loadRecentPrescriptions();
+      } catch(e) {
+        showToast(e.message || 'Could not save prescription.', false);
+      } finally {
+        btn.disabled=false; btn.textContent='Yes, Confirm & Lock';
+      }
+    }
+    async function copyGeneratedRx(){
+      const code = ($('resultRxCode').textContent || '').trim();
+      try { await navigator.clipboard.writeText(code); showToast('Prescription ID copied.'); } catch { showToast('Copy failed. ID: ' + code, false); }
+    }
+    function startNextPatient(){
+      $('rxResultModal').classList.add('hidden');
+      // reset form but keep sticky doctor
+      const doc = $('doctorName').value;
+      $('patientName').value='';
+      prescribed=[]; renderPrescribedList(); resetComposer();
+      $('doctorName').value = doc;
+      lastSavedRx = null;
+      focusMedicine();
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+
+    /* ---------- Recent prescriptions ---------- */
+    async function loadRecentPrescriptions(){
+      try {
+        const q = ($('recentSearchInput')?.value || '').trim();
+        const sess = getSession() || {};
+        const clinicId = sess.account_id || 'CLINIC-01';
+        const url = `${API}/api/v1/prescriptions/recent?limit=50&clinic_id=${encodeURIComponent(clinicId)}${q?`&q=${encodeURIComponent(q)}`:''}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        recentRx = data.items || [];
+        renderRecentTable();
+      } catch(e) {
+        renderRecentTable([]);
+        showToast('Could not load recent prescriptions.', false);
+      }
+    }
+    function renderRecentTable(items){
+      const rows = items || recentRx || [];
+      const tbody = $('recentTableBody');
+      const empty = $('recentEmpty');
+      $('kpiTotal').textContent = String(rows.length);
+      $('kpiVerified').textContent = String(rows.filter(r=>r.status==='VERIFIED').length);
+      $('kpiDispensed').textContent = String(rows.filter(r=>r.status==='DISPENSED').length);
+      if(!rows.length){ tbody.innerHTML=''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+      tbody.innerHTML = rows.map(r=>{
+        const status = r.status || 'VERIFIED';
+        const badge = status==='DISPENSED'
+          ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#ECFDF5] text-[#059669] border border-[#059669]/20">Dispensed</span>'
+          : '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#FFF7ED] text-[#C2410C] border border-[#F97316]/20">Verified</span>';
+        const name = r.patient_name_masked || '—';
+        const diag = r.diagnosis || '—';
+        const meds = (r.medicines||[]).length;
+        const dt = r.created_at ? new Date(r.created_at).toLocaleString() : '—';
+        return `<tr class="border-b border-[#F1F5F9] hover:bg-[#F8FAFC]">
+          <td class="py-3 pr-3 font-mono font-semibold text-[#0F766E]">${escapeHtml(r.rx_code||'')}</td>
+          <td class="py-3 pr-3"><div class="font-medium text-[#0F172A]">${escapeHtml(name)}</div><div class="text-[11px] text-[#94A3B8]">${escapeHtml(dt)}</div></td>
+          <td class="py-3 pr-3 text-[#475569] max-w-[220px] truncate" title="${escapeHtml(diag)}">${escapeHtml(diag)}</td>
+          <td class="py-3 pr-3 font-mono text-[#334155]">${meds}</td>
+          <td class="py-3 pr-3">${badge}</td>
+          <td class="py-3 text-right"><button type="button" tabindex="-1" onclick="openReceipt('${escapeHtml(r.rx_code||'')}')" class="text-[12px] font-semibold text-[#0F766E] hover:underline cursor-pointer">View</button></td>
+        </tr>`;
+      }).join('');
+    }
+    async function openReceipt(rx){
+      const row = recentRx.find(r=>r.rx_code===rx);
+      if(row){
+        fillReceipt(row);
+        $('receiptModal').classList.remove('hidden');
+        return;
+      }
+      // fallback lookup
+      try {
+        const res = await fetch(`${API}/api/v1/prescriptions/lookup/${encodeURIComponent(rx)}`);
+        const data = await res.json();
+        if(!res.ok) throw new Error();
+        fillReceipt(data);
+        $('receiptModal').classList.remove('hidden');
+      } catch { showToast('Could not load prescription.', false); }
+    }
+    function fillReceipt(r){
+      $('receiptRxId').textContent = r.rx_code || '—';
+      const badge = $('receiptStatusBadge');
+      const st = r.status || 'VERIFIED';
+      badge.textContent = st;
+      badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold ' + (st==='DISPENSED' ? 'bg-[#ECFDF5] text-[#059669]' : 'bg-[#FFF7ED] text-[#C2410C]');
+      $('receiptPatient').textContent = r.patient_name_masked || r.patient_name || '—';
+      $('receiptDoctor').textContent = [r.doctor_name, r.clinic_name].filter(Boolean).join(' · ') || '—';
+      const dt = r.created_at ? new Date(r.created_at).toLocaleDateString() : (r.rx_date || '—');
+      $('receiptDate').textContent = dt;
+      const meds = r.medicines || [];
+      $('receiptMedicinesList').innerHTML = meds.map((m,idx)=>{
+        const slots=[(m.morning??0),(m.afternoon??0),(m.night??0)].join('-');
+        const sched = m.frequency_override ? (m.frequency_override + (slots!=='0-0-0'?` (${slots})`:'')) : slots;
+        const foodMap={AF:'After food',BF:'Before food',WITH_FOOD:'With food',ANY:'Any'};
+        return `<div class="flex items-start gap-2 py-1.5 ${idx>0?'border-t border-[#F8FAFC]':''}">
+          <span class="w-5 h-5 rounded bg-[#F1F5F9] text-[#64748B] text-[10px] font-mono font-semibold flex items-center justify-center shrink-0 mt-0.5">${idx+1}</span>
+          <div class="min-w-0">
+            <div class="text-[12px] font-medium text-[#0F172A]">${escapeHtml(m.name||'')} ${m.strength?`<span class="text-[#64748B] font-normal">${escapeHtml(m.strength)}</span>`:''}</div>
+            <div class="text-[11px] text-[#64748B] mt-0.5">${escapeHtml(sched)} · ${escapeHtml(foodMap[m.food_timing]||m.food_timing||'Any')} · ${m.duration_days?escapeHtml(String(m.duration_days))+' days':'—'}</div>
+          </div>
+        </div>`;
+      }).join('') || '<p class="text-[12px] text-[#94A3B8]">No medicines.</p>';
+    }
+    function closeReceiptModal(){ $('receiptModal').classList.add('hidden'); }
+
+    /* ---------- Custom medicine modal ---------- */
+    function openCustomMedicineModal(prefill){
+      $('customMedName').value = (prefill || $('medNameInput').value || '').trim();
+      $('customMedGeneric').value=''; $('customMedForm').value='Tab'; $('customMedStrengths').value='';
+      $('customMedError').classList.add('hidden');
+      $('customMedModal').classList.remove('hidden');
+      setTimeout(()=>$('customMedName').focus(), 50);
+    }
+    function closeCustomMedicineModal(){ $('customMedModal').classList.add('hidden'); }
+    async function submitCustomMedicine(){
+      const name=$('customMedName').value.trim();
+      const generic=$('customMedGeneric').value.trim();
+      const form=$('customMedForm').value;
+      const strengthsRaw=$('customMedStrengths').value.trim();
+      const err=$('customMedError');
+      if(!name){ err.textContent='Medicine name is required.'; err.classList.remove('hidden'); return; }
+      const strengths = strengthsRaw ? strengthsRaw.split(',').map(s=>s.trim()).filter(Boolean) : [];
+      try {
+        const res = await fetch(`${API}/api/v1/medicines/custom`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name, generic: generic||null, default_form: form, strengths}) });
+        const data = await res.json().catch(()=>({}));
+        if(!res.ok) throw new Error(data.detail || 'Could not save medicine');
+        closeCustomMedicineModal();
+        showToast('Custom medicine saved to catalog.');
+        // select it into composer
+        currentCatalogSelection = data;
+        $('medNameInput').value = data.name || name;
+        $('composerMeta').innerHTML = `${escapeHtml(data.default_form||form)} <span class="text-[#94A3B8]">(custom)</span>`;
+        setStrengthChips(data.strengths || strengths);
+        if((data.strengths||strengths).length){ $('medStrengthInput').value = (data.strengths||strengths)[0]; setStrengthChipsActive($('medStrengthInput').value); }
+        $('medStrengthInput').focus(); $('medStrengthInput').select(); setStep(2);
+      } catch(e) {
+        err.textContent = e.message || 'Could not save medicine.'; err.classList.remove('hidden');
+      }
+    }
+
+    /* ---------- Init ---------- */
+    function init(){
+      setSidebarState(getSidebarState());
+      applySession();
+      preloadCurated();
+      document.addEventListener('keydown', handleGlobalShortcuts);
+      attachComposerKeys();
+      document.addEventListener('mousedown', (e) => {
+        const box = $('strengthDropdown');
+        const btn = $('btnStrengthDropdown');
+        if (!box || box.classList.contains('hidden')) return;
+        if (box.contains(e.target) || (btn && btn.contains(e.target))) return;
+        closeStrengthDropdown();
+      });
+      renderPrescribedList();
+      refreshQtyPreview();
+      loadTemplates();
+      // search debounce on recent
+      const rs = $('recentSearchInput');
+      if(rs){ let t=null; rs.addEventListener('input', ()=>{ clearTimeout(t); t=setTimeout(loadRecentPrescriptions, 250); }); }
+      // default focus
+      setStep(1);
+      $('medNameInput').focus();
+    }
+    document.addEventListener('DOMContentLoaded', init);
+
+</script>
+</body>
+</html>

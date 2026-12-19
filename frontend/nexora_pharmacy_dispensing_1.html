@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexora — Pharmacy Dispensing</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Libre+Baskerville:wght@700&family=Sora:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            display: ['Sora', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+            serifBrand: ['"Times New Roman"', '"Libre Baskerville"', 'Georgia', 'serif'],
+          },
+          colors: {
+            slatebg: '#F8FAFC',
+            tealbrand: {
+              DEFAULT: '#0F766E',
+              hover: '#115E59',
+              tint: '#F0FDFA',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .card-shadow {
+      box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.05);
+    }
+
+
+    /* Click-to-Open Dynamic Left Sidebar (76px Icon Rail <-> 250px Drawer) */
+    #sidebar {
+      width: 250px;
+      transition: width 220ms cubic-bezier(0.4, 0, 0.2, 1), transform 220ms ease;
+    }
+
+    @media (min-width: 1024px) {
+      #sidebar.collapsed {
+        width: 76px;
+      }
+      #sidebar.collapsed .sidebar-label,
+      #sidebar.collapsed .sidebar-wordmark,
+      #sidebar.collapsed .sidebar-meta {
+        opacity: 0;
+        width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      #sidebar.collapsed .sidebar-header {
+        justify-content: center;
+        padding-left: 0.65rem;
+        padding-right: 0.65rem;
+      }
+      #sidebar.collapsed .nav-item,
+      #sidebar.collapsed .signout-btn {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+      }
+      #sidebar.collapsed .collapse-chevron {
+        transform: rotate(180deg);
+      }
+    }
+
+    /* Bottom-Left Sign Out Button: Mild Red -> Dark Red on Hover */
+    .signout-btn {
+      background-color: #FEF2F2;
+      color: #DC2626;
+      border: 1px solid #FECACA;
+      transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    }
+    .signout-btn:hover {
+      background-color: #991B1B;
+      color: #FFFFFF;
+      border-color: #991B1B;
+      box-shadow: 0 4px 12px rgba(153, 27, 27, 0.22);
+    }
+  </style>
+</head>
+<body class="bg-[#F8FAFC] text-[#0F172A] min-h-screen flex font-sans antialiased selection:bg-[#0F766E] selection:text-white">
+
+  <!-- Mobile Backdrop -->
+  <div id="mobileBackdrop" class="fixed inset-0 bg-[#0F172A]/45 z-30 hidden lg:hidden" onclick="toggleMobileSidebar(false)"></div>
+
+  <!-- ====================================================================== -->
+  <!-- CLICK-TO-OPEN DYNAMIC LEFT SIDEBAR                                     -->
+  <!-- ====================================================================== -->
+  <aside id="sidebar" class="collapsed fixed lg:sticky top-0 left-0 z-40 h-screen bg-white border-r border-[#E2E8F0] flex flex-col justify-between shrink-0 -translate-x-full lg:translate-x-0 select-none">
+    <div>
+      <!-- Sidebar Top Header: Exact Nexora Logo + Click-to-Open Toggle -->
+      <div class="sidebar-header h-[68px] px-3.5 border-b border-[#E2E8F0] flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onclick="toggleSidebarCollapse()"
+          title="Click to Open / Collapse Sidebar"
+          class="flex items-center gap-3 min-w-0 focus:outline-none cursor-pointer group text-left"
+        >
+          <!-- Exact Nexora Royal-to-Navy Circular Badge + Two-Piece Disconnected Rounded-Cap White N -->
+          <svg width="42" height="42" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Nexora Logo" class="shrink-0 drop-shadow-xs transition-transform group-hover:scale-[1.03]">
+            <defs>
+              <linearGradient id="nexoraLogoGrad" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#0B43B8" />
+                <stop offset="100%" stop-color="#02134A" />
+              </linearGradient>
+            </defs>
+            <circle cx="24" cy="24" r="22" fill="url(#nexoraLogoGrad)" />
+            <path d="M16 32 V16 L25 22" fill="none" stroke="#FFFFFF" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M32 16 V32 L23 26" fill="none" stroke="#FFFFFF" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span
+            style="font-family: 'Times New Roman', 'Libre Baskerville', Georgia, serif; font-weight: 700; color: #041D60; letter-spacing: 0.04em;"
+            class="sidebar-wordmark text-[21px] leading-none transition-opacity duration-150"
+          >
+            NEXORA
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onclick="toggleSidebarCollapse()"
+          title="Open / Collapse Sidebar"
+          class="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-lg border border-[#E2E8F0] text-[#64748B] hover:text-[#0F766E] hover:border-[#0F766E]/40 hover:bg-[#F0FDFA] transition-colors shrink-0 cursor-pointer"
+        >
+          <svg class="collapse-chevron w-3.5 h-3.5 transition-transform duration-200" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12.5 15L7.5 10L12.5 5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Pharmacy Context Card (Visible when Sidebar Expanded) -->
+      <div class="sidebar-meta px-3.5 pt-4 pb-1 transition-opacity duration-150">
+        <div class="px-3 py-2.5 rounded-[12px] bg-[#F0FDFA] border border-[#0F766E]/20">
+          <div class="flex items-center justify-between">
+            <span class="text-[10.5px] font-semibold uppercase tracking-wider text-[#0F766E]">Active Pharmacy</span>
+            <span class="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#0F766E]">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#059669]"></span>
+              <span id="sidebarClinicId">PHARMACY-A</span>
+            </span>
+          </div>
+          <p id="sidebarClinicName" class="text-xs font-semibold text-[#0F172A] truncate mt-1">MedPlus Pharmacy</p>
+        </div>
+      </div>
+
+      <!-- Sidebar Navigation Items: Workspace & Today Patients -->
+      <nav class="px-3 pt-4 space-y-1.5" aria-label="Pharmacy Navigation">
+        <!-- 1. Workspace -->
+        <button
+          id="nav-workspace"
+          type="button"
+          onclick="navigatePharmacyPage('workspace')"
+          title="Workspace"
+          class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-[11px] bg-[#F0FDFA] text-[#0F766E] border border-[#0F766E]/25 font-semibold text-[13.5px] transition-colors cursor-pointer text-left"
+        >
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/>
+            <path d="m8.5 8.5 7 7"/>
+          </svg>
+          <span class="sidebar-label">Workspace</span>
+        </button>
+
+        <!-- 2. Today Patients -->
+        <button
+          id="nav-today-patients"
+          type="button"
+          onclick="navigatePharmacyPage('today-patients')"
+          title="Today Patients"
+          class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-[11px] text-[#475569] hover:text-[#0F766E] hover:bg-[#F8FAFC] border border-transparent font-medium text-[13.5px] transition-colors cursor-pointer text-left"
+        >
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 00-3-3.87" />
+            <path d="M16 3.13a4 4 0 010 7.75" />
+          </svg>
+          <span class="sidebar-label">Today Patients</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Bottom-Left Sign Out Button (Mild Red -> Dark Red on Hover) -->
+    <div class="p-3 border-t border-[#E2E8F0]">
+      <button
+        type="button"
+        onclick="handleSignOut()"
+        title="Sign Out"
+        class="signout-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-[11px] font-semibold text-[13.5px] cursor-pointer"
+      >
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" />
+          <polyline points="16 17 21 12 16 7" />
+          <line x1="21" y1="12" x2="9" y2="12" />
+        </svg>
+        <span class="sidebar-label">Sign Out</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ====================================================================== -->
+  <!-- RIGHT MAIN CONTENT AREA                                                -->
+  <!-- ====================================================================== -->
+  <div class="flex-1 min-w-0 flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="w-full bg-white border-b border-[#E2E8F0] sticky top-0 z-20">
+      <div class="max-w-7xl mx-auto h-[68px] px-4 sm:px-6 flex items-center justify-between gap-3">
+        <!-- Left: Sidebar Toggle + Mobile Logo / Page Title -->
+        <div class="inline-flex items-center gap-3">
+          <button
+            type="button"
+            onclick="handleTopMenuClick()"
+            aria-label="Open or Collapse Sidebar"
+            title="Open / Collapse Sidebar"
+            class="w-9 h-9 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#F0FDFA] hover:border-[#0F766E]/40 text-[#475569] hover:text-[#0F766E] flex items-center justify-center transition cursor-pointer"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+              <line x1="4" y1="6" x2="20" y2="6" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="18" x2="20" y2="18" />
+            </svg>
+          </button>
+
+          <!-- Mobile Exact Nexora Logo -->
+          <div class="lg:hidden inline-flex items-center gap-2.5">
+            <svg width="36" height="36" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Nexora Logo" class="shrink-0">
+              <defs>
+                <linearGradient id="nexoraMobileLogoGrad" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#0B43B8" />
+                  <stop offset="100%" stop-color="#02134A" />
+                </linearGradient>
+              </defs>
+              <circle cx="24" cy="24" r="22" fill="url(#nexoraMobileLogoGrad)" />
+              <path d="M16 32 V16 L25 22" fill="none" stroke="#FFFFFF" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M32 16 V32 L23 26" fill="none" stroke="#FFFFFF" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span
+              style="font-family: 'Times New Roman', 'Libre Baskerville', Georgia, serif; font-weight: 700; color: #041D60; letter-spacing: 0.04em;"
+              class="text-[19px] leading-none"
+            >
+              NEXORA
+            </span>
+          </div>
+
+          <span id="headerPageTitle" class="hidden lg:inline-block font-display font-semibold text-[15.5px] text-[#0F172A]">
+            Pharmacy Dispensing Workspace
+          </span>
+        </div>
+
+        <!-- Active Pharmacy Pill -->
+        <div class="flex items-center gap-2.5">
+          <div class="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-[10px] bg-[#F0FDFA] border border-[#0F766E]/20">
+            <span class="w-2 h-2 rounded-full bg-[#059669]"></span>
+            <span id="headerClinicId" class="font-mono font-semibold text-xs text-[#0F766E]">PHARMACY-A</span>
+            <span class="text-[#CBD5E1]">|</span>
+            <span id="headerClinicName" class="text-[13px] font-semibold text-[#0F172A]">MedPlus Pharmacy</span>
+          </div>
+          <div class="sm:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F0FDFA] border border-[#0F766E]/20">
+            <span class="w-2 h-2 rounded-full bg-[#059669]"></span>
+            <span id="headerClinicIdMobile" class="font-mono font-semibold text-xs text-[#0F766E]">PHARMACY-A</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Toast Feedback Banner -->
+    <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-[#0F172A] text-white px-4 py-3 rounded-[12px] shadow-xl flex items-center gap-3 text-sm font-medium">
+      <span id="toastDot" class="w-2.5 h-2.5 rounded-full bg-[#10B981] shrink-0"></span>
+      <span id="toastText">Dispensed successfully.</span>
+    </div>
+
+    <!-- Main Pages Container -->
+    <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+      <!-- ================================================================== -->
+      <!-- VIEW 1: WORKSPACE (#page-workspace)                                -->
+      <!-- ================================================================== -->
+      <div id="page-workspace" class="space-y-6">
+
+        <!-- Top Action Bar: Enter Prescription ID -->
+        <section class="bg-white border border-[#E2E8F0] rounded-[16px] p-4 sm:p-5 card-shadow">
+          <form onsubmit="handleIdLoadSubmit(event)" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <div class="relative flex-1 flex items-center">
+              <span class="absolute left-3.5 text-[#94A3B8] pointer-events-none">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <path d="M14 2v6h6M9 15h6M9 11h3"/>
+                </svg>
+              </span>
+              <input
+                id="rxIdLoadInput"
+                type="text"
+                placeholder="Enter Prescription ID (e.g. NX-XXXXXX)"
+                class="w-full h-[46px] pl-10 pr-3.5 border border-[#CBD5E1] rounded-[10px] font-mono text-sm uppercase text-[#0F172A] placeholder-[#94A3B8] bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#0F766E] transition"
+              />
+            </div>
+            <button
+              type="submit"
+              class="h-[46px] px-5 rounded-[10px] border-[1.5px] border-[#0F766E] bg-[#F0FDFA] hover:bg-[#0F766E] text-[#0F766E] hover:text-white font-semibold text-[14px] transition cursor-pointer shrink-0"
+            >
+              Load
+            </button>
+          </form>
+        </section>
+
+        <!-- 2-Column Dispensing Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+          <!-- LEFT COLUMN (8 cols): PRESCRIPTION & PARTIAL DISPENSING -->
+          <section class="lg:col-span-8 bg-white border border-[#E2E8F0] rounded-[16px] p-5 sm:p-6 card-shadow">
+
+            <!-- Blank Ready State (Shown initially & immediately after dispensing) -->
+            <div id="emptyReadyWorkspace" class="py-16 px-4 text-center flex flex-col items-center justify-center">
+              <div class="w-14 h-14 rounded-[14px] bg-[#F0FDFA] border border-[#0F766E]/20 text-[#0F766E] flex items-center justify-center mb-4">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="7" height="7" rx="1"/>
+                  <rect x="14" y="3" width="7" height="7" rx="1"/>
+                  <rect x="3" y="14" width="7" height="7" rx="1"/>
+                  <path d="M14 14h3v3h-3zM20 14v3h-3M14 20h6"/>
+                </svg>
+              </div>
+              <h1 class="font-display font-bold text-[19px] text-[#0F172A] mb-1.5">
+                Ready for Next Patient
+              </h1>
+              <p class="text-sm text-[#64748B] max-w-sm">
+                Enter the patient's Prescription ID above to load real prescription medicines.
+              </p>
+            </div>
+
+            <!-- Active Prescription Dispensing View -->
+            <div id="activeRxWorkspace" class="hidden">
+              <!-- Patient & Prescription Header -->
+              <div class="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-[#F1F5F9]">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2.5 mb-1.5">
+                    <h1 id="dispPatientName" class="font-display font-bold text-[21px] text-[#0F172A] tracking-tight">
+                      Arun Kumar
+                    </h1>
+                    <span id="dispRxIdBadge" class="font-mono font-semibold text-xs px-2.5 py-1 rounded-md bg-[#F0FDFA] text-[#0F766E] border border-[#0F766E]/20">
+                      NX-XXXXXX
+                    </span>
+                    <span id="dispVerifiedBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-[#ECFDF5] text-[#059669]">
+                      ✓ Clinic Verified
+                    </span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 text-xs text-[#64748B]">
+                    <span>Issued by <strong id="dispClinicId" class="font-mono text-[#0F172A]">CLINIC-01</strong></span>
+                    <span>•</span>
+                    <div id="dispSymptomsRow" class="inline-flex flex-wrap items-center gap-1.5"></div>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2.5">
+                  <span id="dispOverallStatus" class="px-3 py-1 rounded-full text-xs font-semibold bg-[#FEF3C7] text-[#D97706]">
+                    PARTIALLY DISPENSED
+                  </span>
+                  <button
+                    type="button"
+                    onclick="closeActivePrescription()"
+                    title="Close without dispensing"
+                    aria-label="Close prescription"
+                    class="h-8 px-2.5 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#FEF2F2] hover:border-[#DC2626]/40 text-[#64748B] hover:text-[#DC2626] text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                    <span>Close</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Medicines List Header -->
+              <div class="flex items-center justify-between pt-4 pb-3">
+                <span class="text-[13px] font-semibold text-[#0F172A]">
+                  Prescribed Medicines (<span id="dispMedCount">3</span>)
+                </span>
+                <span class="text-xs font-medium text-[#64748B]">
+                  Select dispense quantity per item
+                </span>
+              </div>
+
+              <!-- Medicines Cards Container -->
+              <div id="dispMedicinesContainer" class="space-y-3"></div>
+
+              <!-- Bottom Action Buttons -->
+              <div id="dispActionFooter" class="mt-6 pt-5 border-t border-[#F1F5F9] flex flex-col sm:flex-row items-center gap-3">
+                <button
+                  id="btnDispenseAll"
+                  type="button"
+                  onclick="dispenseAllRemaining()"
+                  class="w-full sm:w-auto px-5 h-[46px] rounded-[10px] border-[1.5px] border-[#0F766E] bg-[#F0FDFA] hover:bg-[#CCFBF1] text-[#0F766E] font-semibold text-[14px] transition cursor-pointer shrink-0"
+                >
+                  Dispense All Remaining
+                </button>
+
+                <button
+                  id="btnDispenseSelected"
+                  type="button"
+                  onclick="dispenseSelectedItems()"
+                  class="w-full flex-1 h-[46px] px-5 rounded-[10px] bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-45 disabled:cursor-not-allowed active:scale-[0.99] text-white font-semibold text-[14.5px] flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"/>
+                  </svg>
+                  <span id="btnDispenseSelectedText">Confirm &amp; Dispense Selected</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- RIGHT COLUMN (4 cols): AUDIT HISTORY & READ-ONLY QUEUE -->
+          <aside class="lg:col-span-4 space-y-6">
+
+            <!-- Dispensing Audit Log Card -->
+            <div class="bg-white border border-[#E2E8F0] rounded-[16px] p-5 card-shadow">
+              <div class="flex items-center justify-between mb-3.5">
+                <h2 class="font-display font-bold text-[16px] text-[#0F172A]">
+                  Dispensing History
+                </h2>
+                <span id="historyCountBadge" class="font-mono text-xs font-semibold px-2 py-0.5 rounded-md bg-[#F1F5F9] text-[#475569]">
+                  1 log
+                </span>
+              </div>
+
+              <div id="dispenseHistoryList" class="space-y-2.5"></div>
+            </div>
+
+            <!-- Read-Only Active Queue Card -->
+            <div class="bg-white border border-[#E2E8F0] rounded-[16px] p-5 card-shadow">
+              <div class="flex items-center justify-between mb-3.5">
+                <h2 class="font-display font-bold text-[16px] text-[#0F172A]">
+                  Active Queue
+                </h2>
+                <span class="inline-flex items-center gap-1 text-[11px] font-medium text-[#64748B]">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2"/>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                  </svg>
+                  <span>This pharmacy only</span>
+                </span>
+              </div>
+
+              <div id="activeQueueList" class="space-y-2"></div>
+            </div>
+
+          </aside>
+        </div>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- VIEW 2: TODAY PATIENTS (#page-today-patients)                      -->
+      <!-- ================================================================== -->
+      <div id="page-today-patients" class="hidden space-y-6">
+
+        <!-- Summary KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white border border-[#E2E8F0] rounded-[16px] p-5 card-shadow">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[#64748B]">Today Patients</span>
+            <div class="mt-2 flex items-baseline justify-between">
+              <span id="kpiTotalTodayPatients" class="font-display font-bold text-2xl text-[#0F172A]">2</span>
+              <span id="kpiPharmacyBadge" class="text-xs font-mono text-[#0F766E] bg-[#F0FDFA] px-2 py-0.5 rounded-md">PHARMACY-A</span>
+            </div>
+          </div>
+
+          <div class="bg-white border border-[#E2E8F0] rounded-[16px] p-5 card-shadow">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[#64748B]">Fully Dispensed</span>
+            <div class="mt-2 flex items-baseline justify-between">
+              <span id="kpiFullyDispensed" class="font-display font-bold text-2xl text-[#059669]">0</span>
+              <span class="text-xs font-medium text-[#059669] bg-[#ECFDF5] px-2 py-0.5 rounded-md">Completed</span>
+            </div>
+          </div>
+
+          <div class="bg-white border border-[#E2E8F0] rounded-[16px] p-5 card-shadow">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[#64748B]">Partially Dispensed</span>
+            <div class="mt-2 flex items-baseline justify-between">
+              <span id="kpiPartialDispensed" class="font-display font-bold text-2xl text-[#D97706]">1</span>
+              <span class="text-xs font-medium text-[#D97706] bg-[#FEF3C7] px-2 py-0.5 rounded-md">Partial</span>
+            </div>
+          </div>
+
+          <div class="bg-white border border-[#E2E8F0] rounded-[16px] p-5 card-shadow">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[#64748B]">Pending</span>
+            <div class="mt-2 flex items-baseline justify-between">
+              <span id="kpiPendingDispense" class="font-display font-bold text-2xl text-[#0F766E]">1</span>
+              <span class="text-xs font-medium text-[#0F766E] bg-[#F0FDFA] px-2 py-0.5 rounded-md">Awaiting</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Today Patients Queue Table -->
+        <section class="bg-white border border-[#E2E8F0] rounded-[16px] p-5 sm:p-6 card-shadow">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h1 class="font-display font-bold text-[18px] text-[#0F172A]">
+                Today Patients
+              </h1>
+              <p class="text-xs text-[#64748B] mt-0.5">
+                Prescription dispensing status for today's pharmacy counter.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+              <select
+                id="todayStatusFilter"
+                onchange="renderTodayPatientsPage()"
+                class="h-9 px-3 border border-[#CBD5E1] rounded-lg text-xs font-medium text-[#0F172A] bg-white focus:outline-none focus:border-[#0F766E] cursor-pointer"
+              >
+                <option value="ALL">All Statuses</option>
+                <option value="PENDING">Verified / Pending</option>
+                <option value="PARTIALLY_DISPENSED">Partially Dispensed</option>
+                <option value="DISPENSED">Fully Dispensed</option>
+              </select>
+
+              <input
+                id="todaySearchInput"
+                type="text"
+                placeholder="Search patient or clinic..."
+                oninput="renderTodayPatientsPage()"
+                class="w-full sm:w-56 h-9 pl-3.5 pr-3 border border-[#CBD5E1] rounded-lg text-xs text-[#0F172A] placeholder-[#94A3B8] focus:outline-none focus:border-[#0F766E]"
+              />
+
+              <button
+                type="button"
+                onclick="navigatePharmacyPage('workspace')"
+                class="h-9 px-3.5 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-semibold whitespace-nowrap transition cursor-pointer"
+              >
+                Back to Workspace
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-[#E2E8F0] text-[11.5px] font-semibold uppercase tracking-wider text-[#64748B]">
+                  <th class="py-2.5 pr-4">Prescription ID</th>
+                  <th class="py-2.5 px-4">Patient</th>
+                  <th class="py-2.5 px-4">Clinic</th>
+                  <th class="py-2.5 px-4">Dispensed / Prescribed</th>
+                  <th class="py-2.5 px-4">Status</th>
+                  <th class="py-2.5 pl-4 text-right">Details</th>
+                </tr>
+              </thead>
+              <tbody id="todayPatientsTableBody" class="divide-y divide-[#F1F5F9] text-sm"></tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- CLEAN, MINIMAL YES / NO CONFIRMATION DIALOG                            -->
+  <!-- ====================================================================== -->
+  <div id="dispenseConfirmModal" class="hidden fixed inset-0 z-50 bg-[#0F172A]/55 backdrop-blur-xs flex items-center justify-center p-4" onclick="closeDispenseConfirmModal()">
+    <div class="w-full max-w-[380px] bg-white border border-[#E2E8F0] rounded-[16px] p-6 shadow-2xl text-center" onclick="event.stopPropagation()">
+      <!-- Soft Teal Check Icon -->
+      <div class="w-12 h-12 rounded-[14px] bg-[#F0FDFA] border border-[#0F766E]/20 text-[#0F766E] flex items-center justify-center mx-auto mb-4">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+      </div>
+
+      <h2 class="font-display font-bold text-[18px] text-[#0F172A]">
+        Confirm Dispense?
+      </h2>
+      <p id="confirmModalSummary" class="text-[13.5px] text-[#64748B] mt-2 leading-relaxed">
+        Dispense 4 units across 2 medicines for Arun Kumar (NX-XXXXXX)?
+      </p>
+
+      <!-- Clean Side-by-Side No / Yes Buttons -->
+      <div class="mt-6 grid grid-cols-2 gap-3">
+        <button
+          type="button"
+          onclick="closeDispenseConfirmModal()"
+          class="h-[44px] rounded-[10px] border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#475569] hover:text-[#0F172A] font-semibold text-sm transition cursor-pointer"
+        >
+          No
+        </button>
+        <button
+          type="button"
+          onclick="executeConfirmedDispense()"
+          class="h-[44px] rounded-[10px] bg-[#0F766E] hover:bg-[#115E59] active:scale-[0.99] text-white font-semibold text-sm transition cursor-pointer"
+        >
+          Yes
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Read-Only Audit Log Preview Modal (For Today Patients View) -->
+  <div id="todayLogModal" class="hidden fixed inset-0 z-50 bg-[#0F172A]/55 backdrop-blur-xs flex items-center justify-center p-4" onclick="closeTodayLogModal()">
+    <div class="w-full max-w-[440px] bg-white border border-[#E2E8F0] rounded-[16px] p-6 shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between pb-3 border-b border-[#F1F5F9]">
+        <div>
+          <h3 id="modalTodayPatientName" class="font-display font-bold text-[17px] text-[#0F172A]">Arun Kumar</h3>
+          <p class="font-mono text-xs text-[#0F766E] mt-0.5" id="modalTodayRxMasked">RX-••••AC</p>
+        </div>
+        <button type="button" onclick="closeTodayLogModal()" class="text-[#64748B] hover:text-[#0F172A] text-xl leading-none p-1 cursor-pointer">&times;</button>
+      </div>
+
+      <div id="modalTodayItemsList" class="py-4 space-y-2.5 max-h-64 overflow-y-auto"></div>
+
+      <button
+        type="button"
+        onclick="closeTodayLogModal()"
+        class="w-full h-[42px] rounded-[10px] bg-[#0F172A] hover:bg-slate-800 text-white font-semibold text-xs transition cursor-pointer"
+      >
+        Close
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE_URL = "";
+
+    function getSession() {
+      try { return JSON.parse(localStorage.getItem("nexora_session") || "null"); } catch (_) { return null; }
+    }
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    const _sess = getSession() || {};
+    let CURRENT_PHARMACY_ID = String(_sess.account_id || "PHARMACY-A").trim() || "PHARMACY-A";
+    let CURRENT_PHARMACY_NAME = String(_sess.name || "MedPlus Pharmacy").trim() || "MedPlus Pharmacy";
+
+    let toastTimer = null;
+    let pharmacyRxRecords = []; // real records for this pharmacy only
+    let pharmacyDispenseLogs = [];
+    let currentRx = null;
+    let selectedDispenseMap = {};
+    let pendingDispenseItems = [];
+
+    function applySession() {
+      const map = {
+        sidebarClinicId: CURRENT_PHARMACY_ID,
+        sidebarClinicName: CURRENT_PHARMACY_NAME,
+        headerClinicId: CURRENT_PHARMACY_ID,
+        headerClinicName: CURRENT_PHARMACY_NAME,
+        headerClinicIdMobile: CURRENT_PHARMACY_ID,
+        kpiPharmacyBadge: CURRENT_PHARMACY_ID,
+      };
+      Object.entries(map).forEach(([id, val]) => { const el = document.getElementById(id); if (el) el.textContent = val; });
+    }
+
+    /* SIDEBAR / NAV / SIGN OUT */
+    function toggleSidebarCollapse() { document.getElementById("sidebar").classList.toggle("collapsed"); }
+    function toggleMobileSidebar(open) {
+      const sidebar = document.getElementById("sidebar");
+      const backdrop = document.getElementById("mobileBackdrop");
+      if (open) { sidebar.classList.remove("-translate-x-full"); backdrop.classList.remove("hidden"); }
+      else { sidebar.classList.add("-translate-x-full"); backdrop.classList.add("hidden"); }
+    }
+    function handleTopMenuClick() {
+      if (window.innerWidth < 1024) { toggleMobileSidebar(document.getElementById("sidebar").classList.contains("-translate-x-full")); }
+      else { toggleSidebarCollapse(); }
+    }
+    function navigatePharmacyPage(pageKey) {
+      toggleMobileSidebar(false);
+      const pageIds = ["workspace", "today-patients"];
+      const titles = { "workspace": "Pharmacy Dispensing Workspace", "today-patients": "Today Patients" };
+      pageIds.forEach((key) => {
+        const pageEl = document.getElementById("page-" + key);
+        const navEl = document.getElementById("nav-" + key);
+        const isActive = key === pageKey;
+        if (pageEl) pageEl.classList.toggle("hidden", !isActive);
+        if (navEl) {
+          navEl.className = isActive
+            ? "nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-[11px] bg-[#F0FDFA] text-[#0F766E] border border-[#0F766E]/25 font-semibold text-[13.5px] transition-colors cursor-pointer text-left"
+            : "nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-[11px] text-[#475569] hover:text-[#0F766E] hover:bg-[#F8FAFC] border border-transparent font-medium text-[13.5px] transition-colors cursor-pointer text-left";
+        }
+      });
+      const titleEl = document.getElementById("headerPageTitle");
+      if (titleEl) titleEl.textContent = titles[pageKey] || "Pharmacy Dispensing Workspace";
+      if (pageKey === "today-patients") renderTodayPatientsPage();
+    }
+    function handleSignOut() {
+      try { localStorage.removeItem("nexora_session"); sessionStorage.clear(); } catch (_) {}
+      window.location.href = "/";
+    }
+
+    /* TOAST */
+    function showToast(message, isError = false) {
+      const banner = document.getElementById("toastBanner");
+      const dot = document.getElementById("toastDot");
+      const text = document.getElementById("toastText");
+      text.textContent = message;
+      dot.className = isError ? "w-2.5 h-2.5 rounded-full bg-[#EF4444] shrink-0" : "w-2.5 h-2.5 rounded-full bg-[#10B981] shrink-0";
+      banner.classList.remove("hidden");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { banner.classList.add("hidden"); }, 3200);
+    }
+
+    function maskRxId(rxId) {
+      const s = String(rxId || "");
+      if (!s) return "NX-••••";
+      if (/^(NX|RX)-/i.test(s)) return s.length <= 5 ? s : `${s.slice(0, 3)}••••${s.slice(-2)}`;
+      if (s.length <= 5) return s;
+      return `${s.slice(0, 2)}••••${s.slice(-2)}`;
+    }
+
+    function formatTs(iso) {
+      if (!iso) return "—";
+      try {
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return String(iso);
+        const today = new Date();
+        const sameDay = d.toDateString() === today.toDateString();
+        const t = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        return sameDay ? `Today, ${t}` : `${d.toLocaleDateString()} ${t}`;
+      } catch (_) { return String(iso); }
+    }
+
+    function finiteOr(val, fallback) {
+      if (val === null || val === undefined || val === "") return fallback;
+      const n = Number(val);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function unwrapPrescriptionPayload(payload) {
+      if (!payload || typeof payload !== "object") return {};
+      if (payload.prescription && typeof payload.prescription === "object") return payload.prescription;
+      if (payload.data && payload.data.prescription && typeof payload.data.prescription === "object") return payload.data.prescription;
+      if (payload.data && typeof payload.data === "object") return payload.data;
+      return payload;
+    }
+
+    function rxTotals(rx) {
+      const meds = Array.isArray(rx && rx.medicines) ? rx.medicines : [];
+      const hasMeds = meds.length > 0;
+      const totalPrescribed = meds.reduce((sum, m) => sum + finiteOr(m && m.prescribed_qty, 0), 0);
+      const totalDispensed = meds.reduce((sum, m) => sum + finiteOr(m && m.dispensed_qty, 0), 0);
+      const totalRemaining = meds.reduce((sum, m) => sum + Math.max(0, finiteOr(m && m.remaining_qty, 0)), 0);
+      const isDone = String((rx && rx.status) || "") === "DISPENSED" ||
+        (hasMeds && totalPrescribed > 0 && totalRemaining === 0 && totalDispensed >= totalPrescribed);
+      return { hasMeds, totalPrescribed, totalDispensed, totalRemaining, isDone };
+    }
+
+    function normalizePrescription(p) {
+      const src = unwrapPrescriptionPayload(p);
+      const medicines = Array.isArray(src.medicines) ? src.medicines : (Array.isArray(src.items) ? src.items : []);
+      const mappedMeds = medicines.map((m, index) => {
+        const prescribedRaw = finiteOr(m.prescribed_qty ?? m.total_qty ?? m.quantity, 0);
+        const prescribed_qty = prescribedRaw > 0 ? prescribedRaw : 1;
+        const dispensed_qty = Math.max(0, finiteOr(m.dispensed_qty ?? m.dispensedQty, 0));
+        const remaining_qty = Math.max(0, prescribed_qty - dispensed_qty);
+        return {
+          id: m.id ?? m.item_id ?? m.medicine_id ?? index,
+          medicine_name: m.medicine_name || m.name || "Medicine",
+          dosage: m.strength || m.dosage || "",
+          frequency: m.schedule_compact || m.schedule_display || m.frequency || "—",
+          food: m.food_timing_display || "",
+          prescribed_qty,
+          dispensed_qty,
+          remaining_qty,
+        };
+      });
+      return {
+        prescription_id: src.rx_code || src.prescription_id || p.rx_code || "",
+        rx_code: src.rx_code || src.prescription_id || p.rx_code || "",
+        clinic_qr_id: src.clinic_id || src.clinic_qr_id || "CLINIC-01",
+        clinic_id: src.clinic_id || src.clinic_qr_id || "CLINIC-01",
+        clinic_name: src.clinic_name || "",
+        patient_name: src.patient_name || "Patient",
+        symptoms: Array.isArray(src.symptoms) ? src.symptoms : [],
+        status: (src.status || p.status || "VERIFIED"),
+        is_verified: src.is_verified !== false,
+        medicines: mappedMeds,
+        dispense_history: Array.isArray(src.dispense_history) ? src.dispense_history : [],
+        created_at: src.created_at || null,
+      };
+    }
+
+    function initSelectionsForCurrentRx() {
+      selectedDispenseMap = {};
+      if (!currentRx) return;
+      currentRx.medicines.forEach((m) => { selectedDispenseMap[m.id] = 0; });
+    }
+
+    function handleIdLoadSubmit(event) {
+      event.preventDefault();
+      const rawId = (document.getElementById("rxIdLoadInput").value || "").trim();
+      if (!rawId) { showToast("Enter a Prescription ID first", true); document.getElementById("rxIdLoadInput").focus(); return; }
+      loadPrescriptionById(rawId);
+    }
+
+    async function loadPrescriptionById(rawId) {
+      const normalizedRxId = String(rawId || "").trim().toUpperCase().replace(/^NEXORA:/i, "");
+      if (!normalizedRxId) { showToast("Enter a Prescription ID first", true); return; }
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/v1/prescriptions/lookup/${encodeURIComponent(normalizedRxId)}`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (res.status === 404) showToast(data.detail || `Prescription ${normalizedRxId} not found`, true);
+          else showToast(data.detail || "Could not load prescription", true);
+          return;
+        }
+        const rx = normalizePrescription(data);
+        const hasMeds = Array.isArray(rx.medicines) && rx.medicines.length > 0;
+        if (!hasMeds) {
+          showToast("Could not read medicine items for this Prescription ID", true);
+          return;
+        }
+        const totals = rxTotals(rx);
+        if (totals.isDone) {
+          showToast(`${rx.prescription_id} is already fully dispensed (0 remaining)`, true);
+        }
+        currentRx = rx;
+        initSelectionsForCurrentRx();
+        document.getElementById("rxIdLoadInput").value = "";
+        renderWorkspace();
+        if (!totals.isDone) showToast(`Loaded ${rx.prescription_id}`);
+      } catch (_) {
+        showToast("Could not reach backend to load prescription", true);
+      }
+    }
+
+    function closeActivePrescription() {
+      currentRx = null;
+      selectedDispenseMap = {};
+      document.getElementById("rxIdLoadInput").value = "";
+      renderWorkspace();
+    }
+
+    function renderWorkspace() {
+      const emptyEl = document.getElementById("emptyReadyWorkspace");
+      const activeEl = document.getElementById("activeRxWorkspace");
+      if (!currentRx) { emptyEl.classList.remove("hidden"); activeEl.classList.add("hidden"); return; }
+      emptyEl.classList.add("hidden");
+      activeEl.classList.remove("hidden");
+      document.getElementById("dispPatientName").textContent = currentRx.patient_name;
+      document.getElementById("dispRxIdBadge").textContent = currentRx.prescription_id;
+      document.getElementById("dispClinicId").textContent = currentRx.clinic_id || "CLINIC-01";
+      document.getElementById("dispMedCount").textContent = String(currentRx.medicines.length);
+      document.getElementById("dispVerifiedBadge").classList.toggle("hidden", !currentRx.is_verified);
+      const symptomsRow = document.getElementById("dispSymptomsRow");
+      const syms = (currentRx.symptoms || []).filter(Boolean);
+      symptomsRow.innerHTML = syms.length ? `<span class="text-[#94A3B8]">•</span>` + syms.map((sym) => `<span class="px-2 py-0.5 rounded-md bg-[#F1F5F9] text-[#475569] font-medium text-[11px]">${escapeHtml(sym)}</span>`).join("") : "";
+      const statusBadge = document.getElementById("dispOverallStatus");
+      const totals = rxTotals(currentRx);
+      if (totals.isDone) { statusBadge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-[#ECFDF5] text-[#059669]"; statusBadge.textContent = "DISPENSED"; }
+      else if (currentRx.status === "PARTIALLY_DISPENSED") { statusBadge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-[#FEF3C7] text-[#D97706]"; statusBadge.textContent = "PARTIALLY DISPENSED"; }
+      else { statusBadge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-[#F0FDFA] text-[#0F766E]"; statusBadge.textContent = "VERIFIED"; }
+      renderDispenseMedicines();
+    }
+
+    function renderDispenseMedicines() {
+      if (!currentRx) return;
+      const container = document.getElementById("dispMedicinesContainer");
+      let totalSelectedUnits = 0;
+      let totalRemainingUnits = 0;
+      container.innerHTML = currentRx.medicines.map((med) => {
+        const selected = selectedDispenseMap[med.id] || 0;
+        const liveRemaining = Math.max(0, med.remaining_qty - selected);
+        const totalCovered = med.dispensed_qty + selected;
+        const progressPct = med.prescribed_qty > 0 ? Math.min(100, Math.round((totalCovered / med.prescribed_qty) * 100)) : 0;
+        totalSelectedUnits += selected;
+        totalRemainingUnits += med.remaining_qty;
+        const isCompleted = finiteOr(med.prescribed_qty, 0) > 0 && finiteOr(med.remaining_qty, 0) === 0 && finiteOr(med.dispensed_qty, 0) >= finiteOr(med.prescribed_qty, 0);
+        const barColorClass = progressPct >= 100 ? "bg-[#059669]" : "bg-[#0F766E]";
+        return `
+          <div class="p-4 rounded-[12px] border ${isCompleted ? "border-[#E2E8F0] bg-[#F8FAFC]/70 opacity-75" : "border-[#E2E8F0] bg-white"} transition">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="font-semibold text-[15px] text-[#0F172A]">${escapeHtml(med.medicine_name)}</h3>
+                  ${med.dosage ? `<span class="font-mono text-xs px-2 py-0.5 rounded bg-[#F1F5F9] text-[#475569]">${escapeHtml(med.dosage)}</span>` : ""}
+                  <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#F0FDFA] text-[#0F766E]">${escapeHtml(med.frequency || "—")}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 text-xs text-[#64748B]">
+                  <span>Prescribed: <strong class="font-mono text-[#0F172A]">${med.prescribed_qty}</strong></span>
+                  <span>•</span>
+                  <span>Dispensed: <strong class="font-mono text-[#0F172A]">${med.dispensed_qty}</strong></span>
+                  <span>•</span>
+                  <span>Remaining: <strong class="font-mono ${liveRemaining === 0 ? "text-[#059669]" : "text-[#0F766E]"}">${liveRemaining}</strong></span>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 self-end sm:self-center">
+                ${isCompleted ? `
+                  <span class="px-3 py-1.5 rounded-lg bg-[#ECFDF5] text-[#059669] text-xs font-semibold">✓ Completed</span>
+                ` : `
+                  <div class="inline-flex items-center border border-[#CBD5E1] rounded-[10px] bg-[#F8FAFC] p-0.5">
+                    <button type="button" onclick="changeDispenseQty(${JSON.stringify(med.id)}, -1)" ${selected <= 0 ? "disabled" : ""} aria-label="Decrease dispense quantity" class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-base text-[#0F172A] hover:bg-white disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer">&minus;</button>
+                    <span class="w-10 text-center font-mono font-semibold text-sm text-[#0F172A] select-none">${selected}</span>
+                    <button type="button" onclick="changeDispenseQty(${JSON.stringify(med.id)}, 1)" ${selected >= med.remaining_qty ? "disabled" : ""} aria-label="Increase dispense quantity" class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-base text-[#0F766E] hover:bg-white disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer">+</button>
+                  </div>
+                `}
+              </div>
+            </div>
+            <div class="mt-3 w-full h-1.5 rounded-full bg-[#E2E8F0] overflow-hidden">
+              <div class="h-full ${barColorClass} rounded-full transition-all duration-200" style="width: ${progressPct}%"></div>
+            </div>
+          </div>`;
+      }).join("");
+      const btnSelected = document.getElementById("btnDispenseSelected");
+      const btnSelectedText = document.getElementById("btnDispenseSelectedText");
+      const btnAll = document.getElementById("btnDispenseAll");
+      const totals = rxTotals(currentRx);
+      btnSelected.disabled = totalSelectedUnits === 0;
+      btnSelectedText.textContent = totalSelectedUnits > 0 ? `Confirm & Dispense (${totalSelectedUnits} unit${totalSelectedUnits === 1 ? "" : "s"})` : "Confirm & Dispense Selected";
+      btnAll.disabled = !(totals.hasMeds && totals.totalPrescribed > 0 && totals.totalRemaining > 0);
+    }
+
+    function changeDispenseQty(medId, delta) {
+      if (!currentRx) return;
+      const med = currentRx.medicines.find((m) => String(m.id) === String(medId));
+      if (!med) return;
+      const currentVal = selectedDispenseMap[medId] || 0;
+      selectedDispenseMap[medId] = Math.max(0, Math.min(med.remaining_qty, currentVal + delta));
+      renderDispenseMedicines();
+    }
+
+    function dispenseAllRemaining() {
+      if (!currentRx) return;
+      currentRx.medicines.forEach((med) => { selectedDispenseMap[med.id] = med.remaining_qty; });
+      renderDispenseMedicines();
+      dispenseSelectedItems();
+    }
+
+    function dispenseSelectedItems() {
+      if (!currentRx) return;
+      const itemsToDispense = currentRx.medicines
+        .map((med) => ({ medicine_id: med.id, medicine_name: med.medicine_name, qty_dispensed: selectedDispenseMap[med.id] || 0 }))
+        .filter((item) => item.qty_dispensed > 0);
+      if (!itemsToDispense.length) { showToast("Select at least 1 unit to dispense", true); return; }
+      pendingDispenseItems = itemsToDispense;
+      const totalUnits = itemsToDispense.reduce((sum, i) => sum + i.qty_dispensed, 0);
+      document.getElementById("confirmModalSummary").textContent = `Dispense ${totalUnits} unit${totalUnits === 1 ? "" : "s"} across ${itemsToDispense.length} medicine${itemsToDispense.length === 1 ? "" : "s"} for ${currentRx.patient_name} (${currentRx.prescription_id})?`;
+      document.getElementById("dispenseConfirmModal").classList.remove("hidden");
+    }
+
+    function closeDispenseConfirmModal() {
+      document.getElementById("dispenseConfirmModal").classList.add("hidden");
+      pendingDispenseItems = [];
+    }
+
+    async function executeConfirmedDispense() {
+      if (!currentRx || !pendingDispenseItems.length) { closeDispenseConfirmModal(); return; }
+      const itemsToDispense = [...pendingDispenseItems];
+      closeDispenseConfirmModal();
+      const rxCode = currentRx.rx_code || currentRx.prescription_id;
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/v1/prescriptions/${encodeURIComponent(rxCode)}/dispense`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            pharmacist_confirmed: true,
+            pharmacy_id: CURRENT_PHARMACY_ID,
+            pharmacy_name: CURRENT_PHARMACY_NAME,
+            items: itemsToDispense.map((i) => ({ item_id: i.medicine_id, qty_dispensed: i.qty_dispensed }))
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const detail = data && data.detail ? data.detail : "Could not dispense prescription.";
+          showToast(detail, true);
+          return;
+        }
+        const totalUnits = itemsToDispense.reduce((sum, i) => sum + i.qty_dispensed, 0);
+        currentRx = null;
+        selectedDispenseMap = {};
+        document.getElementById("rxIdLoadInput").value = "";
+        renderWorkspace();
+        await loadRecentPrescriptions();
+        showToast(`Dispensed ${totalUnits} unit${totalUnits === 1 ? "" : "s"} for ${rxCode}`);
+      } catch (_) {
+        showToast("Could not reach backend to dispense", true);
+      }
+    }
+
+    /* HISTORY / QUEUE / TODAY (pharmacy-isolated) */
+    function renderDispenseHistory() {
+      const listEl = document.getElementById("dispenseHistoryList");
+      const badgeEl = document.getElementById("historyCountBadge");
+      badgeEl.textContent = `${pharmacyDispenseLogs.length} log${pharmacyDispenseLogs.length === 1 ? "" : "s"}`;
+      if (!pharmacyDispenseLogs.length) {
+        listEl.innerHTML = `<p class="text-xs text-[#64748B] py-4 text-center">No dispensing logs yet.</p>`;
+        return;
+      }
+      listEl.innerHTML = pharmacyDispenseLogs.map((log) => `
+        <div class="p-3 rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono font-semibold text-xs text-[#0F766E]">${escapeHtml(maskRxId(log.prescription_id))}</span>
+            <span class="text-[11px] text-[#64748B]">${escapeHtml(log.timestamp || "")}</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${(log.items || []).map((item) => `
+              <span class="px-2 py-0.5 rounded bg-white border border-[#E2E8F0] text-[11px] text-[#0F172A]">
+                ${escapeHtml(item.medicine_name || "Medicine")} <strong class="font-mono text-[#0F766E]">&times;${Number(item.qty_dispensed || 0)}</strong>
+              </span>
+            `).join("")}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderActiveQueue() {
+      const queueEl = document.getElementById("activeQueueList");
+      if (!pharmacyRxRecords.length) {
+        queueEl.innerHTML = `<p class="text-xs text-[#64748B] py-2">No prescriptions for this pharmacy yet.</p>`;
+        return;
+      }
+      queueEl.innerHTML = pharmacyRxRecords.map((rx) => {
+        const totals = rxTotals(rx);
+        const remainingCount = totals.totalRemaining;
+        const isDone = totals.isDone;
+        const badgeClass = isDone ? "bg-[#ECFDF5] text-[#059669]" : (rx.status === "PARTIALLY_DISPENSED" ? "bg-[#FEF3C7] text-[#D97706]" : "bg-[#F0FDFA] text-[#0F766E]");
+        const badgeLabel = isDone ? "DISPENSED" : (rx.status === "PARTIALLY_DISPENSED" ? "PARTIAL" : "VERIFIED");
+        return `
+          <button type="button" onclick="quickLoadRx('${escapeHtml(rx.prescription_id)}')" class="w-full text-left p-3 rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC]/80 flex items-center justify-between gap-2.5 hover:border-[#0F766E]/30 transition cursor-pointer">
+            <div class="min-w-0">
+              <p class="font-semibold text-[13.5px] text-[#0F172A] truncate">${escapeHtml(rx.patient_name || "Patient")}</p>
+              <div class="flex items-center gap-2 text-[11px] text-[#64748B] mt-0.5">
+                <span class="font-mono">${escapeHtml(maskRxId(rx.prescription_id))}</span>
+                <span>•</span>
+                <span>${remainingCount} left</span>
+              </div>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold shrink-0 ${badgeClass}">${badgeLabel}</span>
+          </button>`;
+      }).join("");
+    }
+
+    function quickLoadRx(rxId) { document.getElementById("rxIdLoadInput").value = rxId; loadPrescriptionById(rxId); }
+
+    async function loadRecentPrescriptions() {
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/v1/prescriptions/recent?limit=100&pharmacy_id=${encodeURIComponent(CURRENT_PHARMACY_ID)}`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error((data && data.detail) || "Failed to load prescriptions");
+        const items = Array.isArray(data.items) ? data.items : [];
+        pharmacyRxRecords = items.map(normalizePrescription);
+        const logs = [];
+        pharmacyRxRecords.forEach((rx) => {
+          (rx.dispense_history || []).forEach((h) => {
+            if (String(h.pharmacy_id || "") !== String(CURRENT_PHARMACY_ID)) return;
+            logs.push({
+              prescription_id: rx.prescription_id,
+              pharmacy_id: h.pharmacy_id,
+              timestamp: formatTs(h.dispensed_at),
+              _at: h.dispensed_at || "",
+              items: Array.isArray(h.items) ? h.items : [],
+            });
+          });
+        });
+        logs.sort((a,b) => String(b._at).localeCompare(String(a._at)));
+        pharmacyDispenseLogs = logs;
+        renderDispenseHistory();
+        renderActiveQueue();
+        renderTodayPatientsPage();
+      } catch (_) {
+        pharmacyRxRecords = [];
+        pharmacyDispenseLogs = [];
+        renderDispenseHistory();
+        renderActiveQueue();
+        renderTodayPatientsPage();
+      }
+    }
+
+    function renderTodayPatientsPage() {
+      const totalPatients = pharmacyRxRecords.length;
+      const fullyDispensedCount = pharmacyRxRecords.filter((rx) => rxTotals(rx).isDone).length;
+      const partialDispensedCount = pharmacyRxRecords.filter((rx) => {
+        const t = rxTotals(rx);
+        return !t.isDone && rx.status === "PARTIALLY_DISPENSED" && t.totalRemaining > 0;
+      }).length;
+      const pendingDispenseCount = Math.max(0, totalPatients - fullyDispensedCount - partialDispensedCount);
+      document.getElementById("kpiTotalTodayPatients").textContent = String(totalPatients);
+      document.getElementById("kpiFullyDispensed").textContent = String(fullyDispensedCount);
+      document.getElementById("kpiPartialDispensed").textContent = String(partialDispensedCount);
+      document.getElementById("kpiPendingDispense").textContent = String(pendingDispenseCount);
+
+      const tbody = document.getElementById("todayPatientsTableBody");
+      const term = (document.getElementById("todaySearchInput").value || "").trim().toLowerCase();
+      const statusFilter = document.getElementById("todayStatusFilter").value;
+      const filtered = pharmacyRxRecords.filter((rx) => {
+        const totals = rxTotals(rx);
+        const isDone = totals.isDone;
+        const isPartial = !isDone && (rx.status === "PARTIALLY_DISPENSED" || totals.totalDispensed > 0);
+        const normalizedStatus = isDone ? "DISPENSED" : (isPartial ? "PARTIALLY_DISPENSED" : "PENDING");
+        if (statusFilter !== "ALL" && normalizedStatus !== statusFilter) return false;
+        if (!term) return true;
+        return (rx.patient_name || "").toLowerCase().includes(term) || (rx.clinic_id || "").toLowerCase().includes(term) || maskRxId(rx.prescription_id).toLowerCase().includes(term) || String(rx.prescription_id||"").toLowerCase().includes(term);
+      });
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-[#64748B]">No matching patient records for today.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.map((rx) => {
+        const totals = rxTotals(rx);
+        const totalPrescribed = totals.totalPrescribed;
+        const totalDispensed = totals.totalDispensed;
+        const isDone = totals.isDone;
+        const isPartial = !isDone && totalDispensed > 0;
+        const pillClass = isDone ? "bg-[#ECFDF5] text-[#059669]" : (isPartial ? "bg-[#FEF3C7] text-[#D97706]" : "bg-[#F0FDFA] text-[#0F766E]");
+        const pillLabel = isDone ? "DISPENSED" : (isPartial ? "PARTIAL" : "VERIFIED");
+        return `
+          <tr class="hover:bg-[#F8FAFC] transition">
+            <td class="py-3 pr-4 font-mono font-semibold text-xs text-[#0F766E]">${escapeHtml(maskRxId(rx.prescription_id))}</td>
+            <td class="py-3 px-4 font-semibold text-[#0F172A]">${escapeHtml(rx.patient_name || "Patient")}</td>
+            <td class="py-3 px-4 font-mono text-xs text-[#475569]">${escapeHtml(rx.clinic_id || "CLINIC-01")}</td>
+            <td class="py-3 px-4 font-mono text-xs text-[#0F172A]"><strong>${totalDispensed}</strong> / ${totalPrescribed} units</td>
+            <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${pillClass}">${pillLabel}</span></td>
+            <td class="py-3 pl-4 text-right">
+              <button type="button" onclick="openTodayLogModal('${escapeHtml(rx.prescription_id)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CBD5E1] hover:border-[#0F766E] bg-white text-xs font-semibold text-[#0F172A] hover:text-[#0F766E] transition cursor-pointer">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                <span>View Log</span>
+              </button>
+            </td>
+          </tr>`;
+      }).join("");
+    }
+
+    function openTodayLogModal(rxId) {
+      const rx = pharmacyRxRecords.find((item) => item.prescription_id === rxId);
+      if (!rx) return;
+      document.getElementById("modalTodayPatientName").textContent = rx.patient_name || "Patient";
+      document.getElementById("modalTodayRxMasked").textContent = `${maskRxId(rx.prescription_id)} • Issued by ${rx.clinic_id || "CLINIC-01"}`;
+      document.getElementById("modalTodayItemsList").innerHTML = (rx.medicines || []).map((m) => `
+        <div class="p-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between gap-2 text-xs">
+          <div>
+            <p class="font-semibold text-[#0F172A]">${escapeHtml(m.medicine_name)}</p>
+            <p class="text-[11px] text-[#64748B] mt-0.5">${escapeHtml(m.dosage || "")} ${m.dosage && m.frequency ? "•" : ""} ${escapeHtml(m.frequency || "")}</p>
+          </div>
+          <div class="text-right font-mono">
+            <span class="font-bold text-[#0F766E]">${m.dispensed_qty}/${m.prescribed_qty}</span>
+            <span class="block text-[10px] text-[#64748B]">${m.remaining_qty} left</span>
+          </div>
+        </div>
+      `).join("") || `<p class="text-xs text-[#64748B]">No medicines.</p>`;
+      document.getElementById("todayLogModal").classList.remove("hidden");
+    }
+    function closeTodayLogModal() { document.getElementById("todayLogModal").classList.add("hidden"); }
+
+    // Keyboard shortcuts (Escape for No, Enter for Yes when confirmation modal is open)
+    document.addEventListener("keydown", (e) => {
+      const modal = document.getElementById("dispenseConfirmModal");
+      if (!modal || modal.classList.contains("hidden")) return;
+      if (e.key === "Escape") { e.preventDefault(); closeDispenseConfirmModal(); }
+      else if (e.key === "Enter") { e.preventDefault(); executeConfirmedDispense(); }
+    });
+
+    // Initialize
+    applySession();
+    renderWorkspace();
+    renderDispenseHistory();
+    renderActiveQueue();
+    renderTodayPatientsPage();
+    loadRecentPrescriptions();
+  </script>
+</body>
+</html>

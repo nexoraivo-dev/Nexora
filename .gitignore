@@ -1,0 +1,31 @@
+# Python / venv
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Local data / secrets (NEVER deploy or commit)
+data/
+backups/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+.env
+.env.*
+!.env.example
+
+# Logs / scripts / local docs
+*.log
+*.ps1
+
+# OS/editor junk
+.DS_Store
+Thumbs.db
+.vercel
+.env*

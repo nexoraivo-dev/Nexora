@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexora — Clinical Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            display: ['Sora', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slatebg: '#F8FAFC',
+            tealbrand: {
+              DEFAULT: '#0F766E',
+              hover: '#115E59',
+              tint: '#F0FDFA',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .card-shadow {
+      box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.05);
+    }
+    .ott-tile {
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .ott-tile:hover {
+      transform: translateY(-2px);
+    }
+    .ott-tile.active {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px -4px rgba(15, 118, 110, 0.15);
+    }
+50% { top: 80%; }
+    }
+input[type="password"]::-ms-reveal,
+    input[type="password"]::-ms-clear {
+      display: none !important;
+    }
+    input::-webkit-credentials-auto-fill-button,
+    input::-webkit-contacts-auto-fill-button {
+      visibility: hidden;
+      display: none !important;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="bg-[#F8FAFC] text-[#0F172A] min-h-screen flex flex-col font-sans antialiased selection:bg-[#0F766E] selection:text-white">
+
+  <!-- Minimal Top Header with Exact Nexora Logo -->
+  <header class="w-full h-[72px] px-4 sm:px-6 max-w-6xl mx-auto flex items-center">
+    <a href="#" onclick="resetToHome(event)" class="inline-flex items-center gap-3 focus:outline-none">
+      <svg width="42" height="42" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Nexora Logo" class="shrink-0">
+        <defs>
+          <radialGradient id="nexoraCircleGrad" cx="32%" cy="24%" r="78%">
+            <stop offset="0%" stop-color="#0C3FB8" />
+            <stop offset="55%" stop-color="#06267A" />
+            <stop offset="100%" stop-color="#021447" />
+          </radialGradient>
+        </defs>
+        <circle cx="32" cy="32" r="31" fill="url(#nexoraCircleGrad)" />
+        <path d="M21.5 43.5V20.5L32.5 29.5" stroke="#FFFFFF" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M42.5 20.5V43.5L31.5 34.5" stroke="#FFFFFF" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <span style="font-family: 'Times New Roman', Georgia, serif; font-weight: 700; letter-spacing: 0.03em;" class="text-[24px] leading-none text-[#041D60] select-none">NEXORA</span>
+    </a>
+  </header>
+
+  <!-- Centered Main Workspace -->
+  <main class="flex-1 flex flex-col items-center justify-center px-4 pt-3 pb-10 gap-7">
+
+    <!-- Center Workspace Card (440px max-width) -->
+    <div class="w-full max-w-[440px] bg-white border border-[#E2E8F0] rounded-[16px] p-6 sm:p-8 card-shadow">
+
+      <!-- Active Session Feedback Banner -->
+      <div id="sessionBanner" class="hidden mb-5 px-3.5 py-3 rounded-[10px] bg-[#ECFDF5] border border-[#059669]/25 text-[#059669] text-[13.5px] font-medium flex items-center justify-between gap-2.5">
+        <span id="sessionText">Signed in as Sai Ram Clinic</span>
+        <button type="button" onclick="clearSession()" class="bg-white border border-[#059669]/30 text-[#059669] rounded-md px-2.5 py-1 text-xs font-semibold hover:bg-[#F0FDFA] transition cursor-pointer shrink-0">
+          Sign Out
+        </button>
+      </div>
+
+      <!-- Error Alert Banner -->
+      <div id="errorBanner" class="hidden mb-5 px-3.5 py-3 rounded-[10px] bg-[#FEF2F2] border border-[#DC2626]/25 text-[#DC2626] text-[13.5px] font-medium flex items-center justify-between gap-2.5">
+        <span id="errorText">Invalid Account ID or Password.</span>
+        <button type="button" onclick="hideBanners()" class="text-[#DC2626]/70 hover:text-[#DC2626] p-1 cursor-pointer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- VIEW A: CLINIC / PHARMACY SIGN IN -->
+      <div id="view-staff-login">
+        <h1 id="loginHeading" class="font-display font-bold text-[22px] text-[#0F172A] tracking-tight mb-6">
+          Clinic Sign In
+        </h1>
+
+        <form onsubmit="handleStaffLogin(event)" class="space-y-4">
+          <div>
+            <label id="loginIdLabel" for="staffIdInput" class="block text-[13px] font-medium text-[#475569] mb-1.5">
+              Clinic ID
+            </label>
+            <div class="relative flex items-center">
+              <span class="absolute left-3.5 text-[#94A3B8] pointer-events-none flex items-center">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="2" width="16" height="20" rx="2"/>
+                  <path d="M9 22v-4h6v4M8 6h.01M16 6h.01M8 10h.01M16 10h.01M8 14h.01M16 14h.01"/>
+                </svg>
+              </span>
+              <input
+                id="staffIdInput"
+                type="text"
+                placeholder="CLINIC-01"
+                autocomplete="username"
+                required
+                class="w-full h-[44px] pl-10 pr-3.5 border border-[#CBD5E1] rounded-[10px] font-mono font-medium text-[13.5px] tracking-wide text-[#0F172A] placeholder-[#94A3B8] uppercase bg-white focus:outline-none focus:border-[#0F766E] focus:ring-3 focus:ring-[#0F766E]/12 transition"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="staffPassInput" class="block text-[13px] font-medium text-[#475569] mb-1.5">
+              Password
+            </label>
+            <div class="relative flex items-center">
+              <span class="absolute left-3.5 text-[#94A3B8] pointer-events-none flex items-center">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2"/>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+              </span>
+              <input
+                id="staffPassInput"
+                type="password"
+                placeholder="••••••••"
+                autocomplete="current-password"
+                autocapitalize="off"
+                autocorrect="off"
+                spellcheck="false"
+                required
+                style="text-transform: none;"
+                class="w-full h-[44px] pl-10 pr-[42px] border border-[#CBD5E1] rounded-[10px] text-sm text-[#0F172A] placeholder-[#94A3B8] normal-case bg-white focus:outline-none focus:border-[#0F766E] focus:ring-3 focus:ring-[#0F766E]/12 transition"
+              />
+              <button
+                type="button"
+                onclick="togglePasswordVisibility('staffPassInput', 'eyeOpenStaff', 'eyeOffStaff')"
+                aria-label="Toggle Password Visibility"
+                class="absolute right-3 text-[#94A3B8] hover:text-[#475569] p-1 cursor-pointer flex items-center justify-center"
+              >
+                <svg id="eyeOpenStaff" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <svg id="eyeOffStaff" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
+                  <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/>
+                  <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
+                  <line x1="2" y1="2" x2="22" y2="22"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="w-full h-[46px] mt-1 rounded-[10px] bg-[#0F766E] hover:bg-[#115E59] active:scale-[0.99] text-white font-semibold text-[14.5px] transition cursor-pointer"
+          >
+            Sign In
+          </button>
+        </form>
+
+        <div class="mt-5 pt-4 border-t border-[#F1F5F9] text-center">
+          <button
+            type="button"
+            onclick="openRegisterView()"
+            class="text-[13.5px] font-semibold text-[#0F766E] hover:underline cursor-pointer"
+          >
+            Verify License &amp; Register
+          </button>
+        </div>
+      </div>
+
+      <!-- VIEW B: PATIENT ACCESS (NO PASSWORD) -->
+      <div id="view-patient" class="hidden">
+        <h1 class="font-display font-bold text-[22px] text-[#0F172A] tracking-tight mb-6">
+          Patient Access
+        </h1>
+
+        <form onsubmit="handlePatientAccess(event)" class="space-y-4">
+          <div>
+            <label for="rxIdInput" class="block text-[13px] font-medium text-[#475569] mb-1.5">
+              Prescription ID
+            </label>
+            <div class="relative flex items-center">
+              <span class="absolute left-3.5 text-[#94A3B8] pointer-events-none flex items-center">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <path d="M14 2v6h6M9 15h6M9 11h3"/>
+                </svg>
+              </span>
+              <input
+                id="rxIdInput"
+                type="text"
+                placeholder="NX-7K4M9P"
+                required
+                class="w-full h-[44px] pl-10 pr-3.5 border border-[#CBD5E1] rounded-[10px] font-mono font-medium text-[13.5px] tracking-wide text-[#0F172A] placeholder-[#94A3B8] uppercase bg-white focus:outline-none focus:border-[#0F766E] focus:ring-3 focus:ring-[#0F766E]/12 transition"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="patientNameInput" class="block text-[13px] font-medium text-[#475569] mb-1.5">
+              Patient Name
+            </label>
+            <div class="relative flex items-center">
+              <span class="absolute left-3.5 text-[#94A3B8] pointer-events-none flex items-center">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="8" r="4"/>
+                  <path d="M20 21a8 8 0 0 0-16 0"/>
+                </svg>
+              </span>
+              <input
+                id="patientNameInput"
+                type="text"
+                placeholder="Arun"
+                required
+                class="w-full h-[44px] pl-10 pr-3.5 border border-[#CBD5E1] rounded-[10px] text-sm text-[#0F172A] placeholder-[#94A3B8] bg-white focus:outline-none focus:border-[#0F766E] focus:ring-3 focus:ring-[#0F766E]/12 transition"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="w-full h-[46px] mt-1 rounded-[10px] bg-[#0F766E] hover:bg-[#115E59] active:scale-[0.99] text-white font-semibold text-[14.5px] transition cursor-pointer"
+          >
+            Unlock Prescription
+          </button>
+        </form>
+      </div>
+
+      <!-- VIEW C: REGISTER & LICENSE VERIFICATION -->
+      <div id="view-register" class="hidden">
+        <div class="grid grid-cols-2 bg-[#F1F5F9] p-1 rounded-[10px] mb-5">
+          <button
+            id="segClinic"
+            type="button"
+            onclick="setRegisterRole('clinic')"
+            class="h-9 rounded-[7px] bg-white text-[#0F766E] font-semibold text-[13.5px] shadow-xs transition cursor-pointer"
+          >
+            Clinic
+          </button>
+          <button
+            id="segPharmacy"
+            type="button"
+            onclick="setRegisterRole('pharmacy')"
+            class="h-9 rounded-[7px] bg-transparent text-[#475569] font-medium text-[13.5px] transition cursor-pointer"
+          >
+            Pharmacy
+          </button>
+        </div>
+
+        <h1 id="regHeading" class="font-display font-bold text-[22px] text-[#0F172A] tracking-tight mb-5">
+          Register Clinic
+        </h1>
+
+        <form onsubmit="handleRegisterSubmit(event)" class="space-y-4">
+          <div>
+            <label id="licenseLabel" for="licenseInput" class="block text-[13px] font-medium text-[#475569] mb-1.5">
+              Clinical Establishment / NMC Reg. No.
+            </label>
+            <div class="flex items-center gap-2">
+              <input
+                id="licenseInput"
+                type="text"
+                placeholder="TN-CEA-2026-8841"
+                oninput="resetLicenseState()"
+                required
+                class="w-full h-[44px] px-3.5 border border-[#CBD5E1] rounded-[10px] font-mono font-medium text-[13.5px] tracking-wide text-[#0F172A] placeholder-[#94A3B8] uppercase bg-white focus:outline-none focus:border-[#0F766E] transition"
+              />
+              <button
+                id="verifyLicenseBtn"
+                type="button"
+                onclick="verifyLicenseNumber()"
+                class="h-[44px] px-4 rounded-[10px] border border-[#0F766E] bg-[#F0FDFA] hover:bg-[#0F766E] text-[#0F766E] hover:text-white font-semibold text-[13px] whitespace-nowrap transition cursor-pointer"
+              >
+                Verify
+              </button>
+              <span
+                id="verifiedBadge"
+                class="hidden h-[44px] px-3.5 rounded-[10px] bg-[#ECFDF5] border border-[#059669]/25 text-[#059669] font-semibold text-[13px] inline-flex items-center gap-1 whitespace-nowrap select-none"
+              >
+                ✓ Verified
+              </span>
+            </div>
+            <p id="licenseErrorMsg" class="hidden mt-1.5 text-[12.5px] font-medium text-[#DC2626]">
+              Enter valid license no.
+            </p>
+          </div>
+
+          <div>
+            <label id="facilityNameLabel" for="facilityNameInput" class="block text-[13px] font-medium text-[#475569] mb-1.5">
+              Clinic Name
+            </label>
+            <input
+              id="facilityNameInput"
+              type="text"
+              placeholder="Sai Ram Clinic"
+              required
+              class="w-full h-[44px] px-3.5 border border-[#CBD5E1] rounded-[10px] text-sm text-[#0F172A] placeholder-[#94A3B8] bg-white focus:outline-none focus:border-[#0F766E] transition"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label id="createIdLabel" for="createIdInput" class="block text-[13px] font-medium text-[#475569] mb-1.5">
+                Create Clinic ID
+              </label>
+              <input
+                id="createIdInput"
+                type="text"
+                placeholder="CLINIC-02"
+                required
+                class="w-full h-[44px] px-3.5 border border-[#CBD5E1] rounded-[10px] font-mono font-medium text-[13.5px] text-[#0F172A] placeholder-[#94A3B8] uppercase bg-white focus:outline-none focus:border-[#0F766E] transition"
+              />
+            </div>
+            <div>
+              <label for="createPassInput" class="block text-[13px] font-medium text-[#475569] mb-1.5">
+                Password
+              </label>
+              <div class="relative flex items-center">
+                <input
+                  id="createPassInput"
+                  type="password"
+                  placeholder="••••••"
+                  minlength="4"
+                  autocomplete="new-password"
+                  autocapitalize="off"
+                  autocorrect="off"
+                  spellcheck="false"
+                  required
+                  style="text-transform: none;"
+                  class="w-full h-[44px] pl-3.5 pr-[42px] border border-[#CBD5E1] rounded-[10px] text-sm text-[#0F172A] placeholder-[#94A3B8] normal-case bg-white focus:outline-none focus:border-[#0F766E] transition"
+                />
+                <button
+                  type="button"
+                  onclick="togglePasswordVisibility('createPassInput', 'eyeOpenReg', 'eyeOffReg')"
+                  aria-label="Toggle Password Visibility"
+                  class="absolute right-3 text-[#94A3B8] hover:text-[#475569] p-1 cursor-pointer flex items-center justify-center"
+                >
+                  <svg id="eyeOpenReg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                  <svg id="eyeOffReg" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
+                    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/>
+                    <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
+                    <line x1="2" y1="2" x2="22" y2="22"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button
+            id="createAccBtn"
+            type="submit"
+            disabled
+            class="w-full h-[46px] mt-1 rounded-[10px] bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-45 disabled:cursor-not-allowed text-white font-semibold text-[14.5px] transition cursor-pointer"
+          >
+            Create Account
+          </button>
+        </form>
+
+        <div class="mt-5 pt-4 border-t border-[#F1F5F9] text-center">
+          <button
+            type="button"
+            onclick="backToSignIn()"
+            class="text-[13.5px] font-semibold text-[#0F766E] hover:underline cursor-pointer"
+          >
+            Back to Sign In
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Bottom OTT-Style Profile Selector -->
+    <section class="w-full max-w-[440px] text-center" aria-label="Select Role">
+      <div class="text-[11.5px] font-semibold tracking-[0.08em] uppercase text-[#64748B] mb-3">
+        SELECT ROLE
+      </div>
+      <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+        <button
+          id="tile-clinic"
+          type="button"
+          onclick="selectRole('clinic')"
+          class="ott-tile active rounded-[16px] border-2 border-[#0F766E] bg-[#F0FDFA] py-4 px-2 flex flex-col items-center justify-center gap-2.5 cursor-pointer focus:outline-none"
+        >
+          <div id="icon-clinic" class="w-[46px] h-[46px] rounded-[12px] bg-[#0F766E] text-white flex items-center justify-center transition-colors">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/>
+              <path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/>
+              <circle cx="20" cy="10" r="2"/>
+            </svg>
+          </div>
+          <span id="title-clinic" class="font-display font-semibold text-sm text-[#0F766E]">Clinic</span>
+        </button>
+
+        <button
+          id="tile-pharmacy"
+          type="button"
+          onclick="selectRole('pharmacy')"
+          class="ott-tile rounded-[16px] border-[1.5px] border-[#E2E8F0] bg-white hover:border-[#99F6E4] py-4 px-2 flex flex-col items-center justify-center gap-2.5 cursor-pointer focus:outline-none"
+        >
+          <div id="icon-pharmacy" class="w-[46px] h-[46px] rounded-[12px] bg-[#F1F5F9] text-[#475569] flex items-center justify-center transition-colors">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/>
+              <path d="m8.5 8.5 7 7"/>
+            </svg>
+          </div>
+          <span id="title-pharmacy" class="font-display font-semibold text-sm text-[#0F172A]">Pharmacy</span>
+        </button>
+
+        <button
+          id="tile-patient"
+          type="button"
+          onclick="selectRole('patient')"
+          class="ott-tile rounded-[16px] border-[1.5px] border-[#E2E8F0] bg-white hover:border-[#99F6E4] py-4 px-2 flex flex-col items-center justify-center gap-2.5 cursor-pointer focus:outline-none"
+        >
+          <div id="icon-patient" class="w-[46px] h-[46px] rounded-[12px] bg-[#F1F5F9] text-[#475569] flex items-center justify-center transition-colors">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="8" r="4"/>
+              <path d="M20 21a8 8 0 0 0-16 0"/>
+            </svg>
+          </div>
+          <span id="title-patient" class="font-display font-semibold text-sm text-[#0F172A]">Patient</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API_BASE_URL = "";
+
+    const DEFAULT_LOCAL_ACCOUNTS = {
+      "CLINIC-01": { name: "Sai Ram Clinic", role: "clinic", password: "clinic123" },
+      "PHARMACY-A": { name: "MedPlus Pharmacy - Branch A", role: "pharmacy", password: "pharm123" },
+      "PHARMACY-B": { name: "Apollo Pharmacy - Branch B", role: "pharmacy", password: "pharm123" }
+    };
+    let LOCAL_ACCOUNTS = { ...DEFAULT_LOCAL_ACCOUNTS };
+
+    function loadAccounts() {
+      let stored = {};
+      try {
+        const raw = localStorage.getItem("nexora_accounts");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) stored = parsed;
+        }
+      } catch (_) {}
+      LOCAL_ACCOUNTS = { ...DEFAULT_LOCAL_ACCOUNTS, ...stored };
+      return LOCAL_ACCOUNTS;
+    }
+
+    function saveAccounts(accountId, record) {
+      const accounts = loadAccounts();
+      accounts[accountId] = record;
+      try {
+        localStorage.setItem("nexora_accounts", JSON.stringify(accounts));
+      } catch (_) {}
+      LOCAL_ACCOUNTS = accounts;
+      return accounts;
+    }
+
+    loadAccounts();
+
+    let currentRole = "clinic";
+    let isRegisterMode = false;
+    let registerRole = "clinic";
+    let isLicenseVerified = false;
+
+    function hideBanners() {
+      document.getElementById("errorBanner").classList.add("hidden");
+    }
+
+    function showError(msg) {
+      const banner = document.getElementById("errorBanner");
+      document.getElementById("errorText").textContent = msg;
+      banner.classList.remove("hidden");
+    }
+
+    function showSignedIn(displayText) {
+      hideBanners();
+      const banner = document.getElementById("sessionBanner");
+      document.getElementById("sessionText").textContent = displayText;
+      banner.classList.remove("hidden");
+    }
+
+    function clearSession() {
+      document.getElementById("sessionBanner").classList.add("hidden");
+      try {
+        localStorage.removeItem("nexora_session");
+      } catch (_) {}
+    }
+
+    function updateOttTiles(activeKey) {
+      ["clinic", "pharmacy", "patient"].forEach((key) => {
+        const tile = document.getElementById("tile-" + key);
+        const icon = document.getElementById("icon-" + key);
+        const title = document.getElementById("title-" + key);
+        const isActive = key === activeKey;
+
+        if (tile) {
+          tile.className = isActive
+            ? "ott-tile active rounded-[16px] border-2 border-[#0F766E] bg-[#F0FDFA] py-4 px-2 flex flex-col items-center justify-center gap-2.5 cursor-pointer focus:outline-none"
+            : "ott-tile rounded-[16px] border-[1.5px] border-[#E2E8F0] bg-white hover:border-[#99F6E4] py-4 px-2 flex flex-col items-center justify-center gap-2.5 cursor-pointer focus:outline-none";
+        }
+        if (icon) {
+          icon.className = isActive
+            ? "w-[46px] h-[46px] rounded-[12px] bg-[#0F766E] text-white flex items-center justify-center transition-colors"
+            : "w-[46px] h-[46px] rounded-[12px] bg-[#F1F5F9] text-[#475569] flex items-center justify-center transition-colors";
+        }
+        if (title) {
+          title.className = isActive
+            ? "font-display font-semibold text-sm text-[#0F766E]"
+            : "font-display font-semibold text-sm text-[#0F172A]";
+        }
+      });
+    }
+
+    function selectRole(role) {
+      hideBanners();
+      currentRole = role;
+      updateOttTiles(role);
+
+      const staffView = document.getElementById("view-staff-login");
+      const patientView = document.getElementById("view-patient");
+      const registerView = document.getElementById("view-register");
+
+      if (role === "patient") {
+        isRegisterMode = false;
+        staffView.classList.add("hidden");
+        registerView.classList.add("hidden");
+        patientView.classList.remove("hidden");
+        return;
+      }
+
+      if (isRegisterMode) {
+        setRegisterRole(role);
+        return;
+      }
+
+      patientView.classList.add("hidden");
+      registerView.classList.add("hidden");
+      staffView.classList.remove("hidden");
+
+      if (role === "clinic") {
+        document.getElementById("loginHeading").textContent = "Clinic Sign In";
+        document.getElementById("loginIdLabel").textContent = "Clinic ID";
+        document.getElementById("staffIdInput").placeholder = "CLINIC-01";
+      } else {
+        document.getElementById("loginHeading").textContent = "Pharmacy Sign In";
+        document.getElementById("loginIdLabel").textContent = "Pharmacy ID";
+        document.getElementById("staffIdInput").placeholder = "PHARMACY-A";
+      }
+      document.getElementById("staffIdInput").value = "";
+      document.getElementById("staffPassInput").value = "";
+    }
+
+    function openRegisterView() {
+      hideBanners();
+      isRegisterMode = true;
+      const targetRole = currentRole === "pharmacy" ? "pharmacy" : "clinic";
+      document.getElementById("view-staff-login").classList.add("hidden");
+      document.getElementById("view-patient").classList.add("hidden");
+      document.getElementById("view-register").classList.remove("hidden");
+      setRegisterRole(targetRole);
+    }
+
+    function backToSignIn() {
+      isRegisterMode = false;
+      selectRole(registerRole);
+    }
+
+    function setRegisterRole(role) {
+      registerRole = role;
+      currentRole = role;
+      updateOttTiles(role);
+
+      const segClinic = document.getElementById("segClinic");
+      const segPharmacy = document.getElementById("segPharmacy");
+      segClinic.className = role === "clinic"
+        ? "h-9 rounded-[7px] bg-white text-[#0F766E] font-semibold text-[13.5px] shadow-xs transition cursor-pointer"
+        : "h-9 rounded-[7px] bg-transparent text-[#475569] font-medium text-[13.5px] transition cursor-pointer";
+      segPharmacy.className = role === "pharmacy"
+        ? "h-9 rounded-[7px] bg-white text-[#0F766E] font-semibold text-[13.5px] shadow-xs transition cursor-pointer"
+        : "h-9 rounded-[7px] bg-transparent text-[#475569] font-medium text-[13.5px] transition cursor-pointer";
+
+      if (role === "clinic") {
+        document.getElementById("regHeading").textContent = "Register Clinic";
+        document.getElementById("licenseLabel").textContent = "Clinical Establishment / NMC Reg. No.";
+        document.getElementById("licenseInput").placeholder = "TN-CEA-2026-8841";
+        document.getElementById("facilityNameLabel").textContent = "Clinic Name";
+        document.getElementById("facilityNameInput").placeholder = "Sai Ram Clinic";
+        document.getElementById("createIdLabel").textContent = "Create Clinic ID";
+        document.getElementById("createIdInput").placeholder = "CLINIC-02";
+      } else {
+        document.getElementById("regHeading").textContent = "Register Pharmacy";
+        document.getElementById("licenseLabel").textContent = "Retail Drug License No. (Form 20B / 21B)";
+        document.getElementById("licenseInput").placeholder = "TN-SLM-20B-00412";
+        document.getElementById("facilityNameLabel").textContent = "Pharmacy Name";
+        document.getElementById("facilityNameInput").placeholder = "MedPlus Pharmacy";
+        document.getElementById("createIdLabel").textContent = "Create Pharmacy ID";
+        document.getElementById("createIdInput").placeholder = "PHARMACY-C";
+      }
+
+      document.getElementById("licenseInput").value = "";
+      document.getElementById("facilityNameInput").value = "";
+      document.getElementById("createIdInput").value = "";
+      document.getElementById("createPassInput").value = "";
+      resetLicenseState();
+    }
+
+    function resetLicenseState() {
+      isLicenseVerified = false;
+      const input = document.getElementById("licenseInput");
+      input.classList.remove("border-[#DC2626]", "bg-[#FEF2F2]");
+      input.classList.add("border-[#CBD5E1]", "bg-white");
+      document.getElementById("licenseErrorMsg").classList.add("hidden");
+      document.getElementById("verifiedBadge").classList.add("hidden");
+      document.getElementById("verifyLicenseBtn").classList.remove("hidden");
+      document.getElementById("createAccBtn").disabled = true;
+    }
+
+    function verifyLicenseNumber() {
+      const input = document.getElementById("licenseInput");
+      const val = input.value.trim().toUpperCase();
+      input.value = val;
+
+      const isValidFormat = /^[A-Z]{2,5}[-/]?[A-Z0-9-/]{5,}$/.test(val) && /\d{3,}/.test(val);
+
+      if (isValidFormat) {
+        isLicenseVerified = true;
+        input.classList.remove("border-[#DC2626]", "bg-[#FEF2F2]");
+        input.classList.add("border-[#CBD5E1]", "bg-white");
+        document.getElementById("licenseErrorMsg").classList.add("hidden");
+        document.getElementById("verifyLicenseBtn").classList.add("hidden");
+        document.getElementById("verifiedBadge").classList.remove("hidden");
+        document.getElementById("createAccBtn").disabled = false;
+      } else {
+        isLicenseVerified = false;
+        input.classList.remove("border-[#CBD5E1]", "bg-white");
+        input.classList.add("border-[#DC2626]", "bg-[#FEF2F2]");
+        document.getElementById("verifiedBadge").classList.add("hidden");
+        document.getElementById("verifyLicenseBtn").classList.remove("hidden");
+        document.getElementById("licenseErrorMsg").classList.remove("hidden");
+        document.getElementById("createAccBtn").disabled = true;
+      }
+    }
+
+    async function handleStaffLogin(e) {
+      e.preventDefault();
+      hideBanners();
+      const accountId = document.getElementById("staffIdInput").value.trim().toUpperCase();
+      const password = document.getElementById("staffPassInput").value;
+      LOCAL_ACCOUNTS = loadAccounts();
+      const local = LOCAL_ACCOUNTS[accountId];
+      if (local && local.password === password) {
+        if (local.role !== currentRole) selectRole(local.role);
+        const session = { account_id: accountId, name: local.name, role: local.role };
+        try { localStorage.setItem("nexora_session", JSON.stringify(session)); } catch (_) {}
+        showSignedIn(`Signed in as ${local.name}.`);
+        window.location.href = local.role === "pharmacy" ? "/pharmacy" : "/clinic";
+        return;
+      }
+      // Optional backend auth fallback (if ever added); ignore network errors.
+      try {
+        const res = await fetch(`${API_BASE_URL}/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ account_id: accountId, password })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.role !== currentRole) selectRole(data.role);
+          try { localStorage.setItem("nexora_session", JSON.stringify(data)); } catch (_) {}
+          showSignedIn(`Signed in as ${data.name || data.account_id || "user"}.`);
+          window.location.href = data.role === "pharmacy" ? "/pharmacy" : "/clinic";
+          return;
+        }
+      } catch (_) {}
+      showError("Invalid Account ID or Password.");
+    }
+
+    async function handleRegisterSubmit(e) {
+      e.preventDefault();
+      if (!isLicenseVerified) return;
+      hideBanners();
+
+      const accountId = document.getElementById("createIdInput").value.trim().toUpperCase();
+      const name = document.getElementById("facilityNameInput").value.trim();
+      const password = document.getElementById("createPassInput").value;
+      if (!accountId || !name || !password) { showError("Please fill all registration fields."); return; }
+
+      const record = { name, role: registerRole, password };
+      try {
+        await fetch(`${API_BASE_URL}/auth/register`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ account_id: accountId, name, role: registerRole, password })
+        });
+      } catch (_) {}
+      if (loadAccounts()[accountId]) {
+        showError("That Account ID already exists. Choose another.");
+        return;
+      }
+      saveAccounts(accountId, record);
+      LOCAL_ACCOUNTS = loadAccounts();
+
+      backToSignIn();
+      document.getElementById("staffIdInput").value = accountId;
+      showSignedIn(`Registered ${accountId}. Please sign in.`);
+    }
+
+    async function handlePatientAccess(e) {
+      e.preventDefault();
+      hideBanners();
+      const rxId = document.getElementById("rxIdInput").value.trim().toUpperCase().replace("NEXORA:", "").replace(/\s+/g, "");
+      const patientName = document.getElementById("patientNameInput").value.trim();
+      if (!rxId || !patientName) { showError("Enter Prescription ID and Patient Name."); return; }
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/v1/prescriptions/lookup/${encodeURIComponent(rxId)}`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const detail = data && data.detail ? data.detail : "Prescription not found.";
+          showError(detail);
+          return;
+        }
+        const rx = data.prescription || data;
+        const normName = (v) => String(v || "").trim().toLowerCase().replace(/\s+/g, " ");
+        const expected = normName(rx.patient_name);
+        const entered = normName(patientName);
+        if (!expected || expected !== entered) {
+          showError("Patient name does not match this Prescription ID.");
+          return;
+        }
+        try {
+          sessionStorage.setItem("nexora_patient_rx", rx.rx_code || rxId);
+          sessionStorage.setItem("nexora_patient_name", patientName);
+        } catch (_) {}
+        window.location.href = "/patient?rx=" + encodeURIComponent(rx.rx_code || rxId);
+      } catch (err) {
+        showError("Unable to verify prescription. Please check the ID and try again.");
+      }
+    }
+
+    function togglePasswordVisibility(inputId, openIconId, offIconId) {
+      const el = document.getElementById(inputId);
+      const openIcon = document.getElementById(openIconId);
+      const offIcon = document.getElementById(offIconId);
+      const showing = el.type === "text";
+
+      el.type = showing ? "password" : "text";
+      if (openIcon && offIcon) {
+        openIcon.classList.toggle("hidden", !showing);
+        offIcon.classList.toggle("hidden", showing);
+      }
+    }
+
+
+    function resetToHome(e) {
+      e.preventDefault();
+      isRegisterMode = false;
+      selectRole("clinic");
+    }
+  </script>
+</body>
+</html>

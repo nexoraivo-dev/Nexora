@@ -1,0 +1,31 @@
+# Exclude from Vercel upload (keep bundle small; Hobby limit 100MB/15k files)
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/
+backups/
+tests/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+.env
+.env.*
+*.log
+*.ps1
+*.md
+!README.md
+
+# Dev/cache
+.git/
+.DS_Store
+Thumbs.db
+
+# Local-only helper files not needed at runtime
+setup_d_drive.ps1
+start_server.ps1
+import_indian_catalog.py
